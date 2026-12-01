@@ -2,6 +2,7 @@
 // 認証付き API（/api/levanhub/blog）経由で記事を CRUD する。
 // 契約は docs/webris-blog-integration.md を参照。
 
+import { cachedRemote, REMOTE_TAG } from "@/lib/remoteCache";
 import { getWebrisConfig, WebrisApiError } from "@/lib/webris";
 
 export type BlogStatus = "draft" | "published";
@@ -78,6 +79,11 @@ export async function listBlogPosts(status?: BlogStatus): Promise<BlogPostSummar
   const body = await blogFetch(`/api/levanhub/blog${q}`);
   return Array.isArray(body) ? (body as BlogPostSummary[]) : [];
 }
+
+/** 一覧表示用（短時間キャッシュ）。記事の保存・削除の直後は updateTag で破棄される。 */
+export const getBlogPosts = cachedRemote("webris-blog-posts", REMOTE_TAG.webrisBlog, (status?: string) =>
+  listBlogPosts(status as BlogStatus | undefined),
+);
 
 export async function getBlogPost(id: string): Promise<BlogPost> {
   return (await blogFetch(`/api/levanhub/blog/${id}`)) as BlogPost;

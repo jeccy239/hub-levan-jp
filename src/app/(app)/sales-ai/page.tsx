@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { LeadStatus } from "@/generated/prisma/client";
-import { fetchWebrisOrganizations } from "@/lib/webris";
+import { getWebrisOrganizations } from "@/lib/webris";
 import { LEAD_STATUS_LABEL } from "@/lib/labels";
 import { isEmailConfigured } from "@/lib/email";
 import ProspectingPanel from "./ProspectingPanel";
@@ -28,7 +28,7 @@ export default async function SalesAiPage() {
     prisma.outreachMessage.count({ where: { direction: "OUTBOUND", sentAt: { gte: start, lt: end } } }),
     prisma.outreachMessage.count({ where: { openedAt: { gte: start, lt: end } } }),
     prisma.outreachMessage.count({ where: { clickedAt: { gte: start, lt: end } } }),
-    fetchWebrisOrganizations().catch(() => []),
+    getWebrisOrganizations().catch(() => []),
     prisma.lead.findMany({
       where: { status: { in: [LeadStatus.QUALIFIED, LeadStatus.CONTACTED, LeadStatus.RESEARCHED] } },
       include: { company: { include: { contacts: { where: { email: { not: null } }, take: 1 } } } },

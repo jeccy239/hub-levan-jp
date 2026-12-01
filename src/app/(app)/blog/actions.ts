@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireApprover } from "@/lib/authz";
 import { logAudit } from "@/lib/audit";
+import { REMOTE_TAG } from "@/lib/remoteCache";
 import {
   BlogNotFoundError,
   createBlogPost,
@@ -84,6 +85,7 @@ export async function createBlogPostAction(
     targetId: createdId,
     detail: { title: input.title, status: createdStatus },
   });
+  updateTag(REMOTE_TAG.webrisBlog);
   revalidatePath("/blog");
   redirect(`/blog/${createdId}?created=1`);
 }
@@ -114,6 +116,7 @@ export async function updateBlogPostAction(
     targetId: id,
     detail: { title: input.title, status },
   });
+  updateTag(REMOTE_TAG.webrisBlog);
   revalidatePath("/blog");
   revalidatePath(`/blog/${id}`);
   redirect(`/blog/${id}?saved=1`);
@@ -142,6 +145,7 @@ export async function setBlogStatusAction(
     targetId: id,
     detail: { status },
   });
+  updateTag(REMOTE_TAG.webrisBlog);
   revalidatePath("/blog");
   revalidatePath(`/blog/${id}`);
   return {};
@@ -167,6 +171,7 @@ export async function deleteBlogPostAction(
     targetType: "webris_blog_post",
     targetId: id,
   });
+  updateTag(REMOTE_TAG.webrisBlog);
   revalidatePath("/blog");
   redirect("/blog?deleted=1");
 }

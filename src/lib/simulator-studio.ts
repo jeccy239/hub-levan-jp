@@ -4,6 +4,8 @@
 // The endpoints live in the SimulatorStudio repo under src/app/api/levanhub/
 // (tenants: list + secret-plan grant; demos: theme demo pages — list/create/delete/login).
 
+import { cachedRemote, REMOTE_TAG } from "./remoteCache";
+
 export type SimulatorTenant = {
   id: string;
   slug: string;
@@ -115,6 +117,9 @@ export async function fetchSimulatorTenants(): Promise<SimulatorTenant[]> {
   return data as SimulatorTenant[];
 }
 
+/** 一覧表示用（短時間キャッシュ） */
+export const getSimulatorTenants = cachedRemote("simulator-tenants", REMOTE_TAG.simulatorStudio, fetchSimulatorTenants);
+
 // ───────────── デモページ（「テーマを探す」の「デモを見る」用のデモ店舗） ─────────────
 
 export type SimulatorDemo = {
@@ -170,6 +175,9 @@ export async function fetchSimulatorDemos(): Promise<SimulatorDemoCatalog> {
   if (!data || !Array.isArray(data.demos)) throw new SimulatorStudioApiError("シミュレータースタジオからの応答形式が想定と異なります。");
   return data;
 }
+
+/** 一覧表示用（短時間キャッシュ）。作成・削除の直後は updateTag で破棄される。 */
+export const getSimulatorDemos = cachedRemote("simulator-demos", REMOTE_TAG.simulatorStudio, fetchSimulatorDemos);
 
 /** デモ店舗を作る（コピー元の店舗の車両・カラー・ページ構成を複製し、テーマだけ差し替える） */
 export async function createSimulatorDemo(input: { themeId: string; sourceTenantId: string; slug: string; name: string }) {

@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireApprover } from "@/lib/authz";
 import { logAudit } from "@/lib/audit";
+import { REMOTE_TAG } from "@/lib/remoteCache";
 import {
   changeWebrisPlan,
   cancelWebrisSubscription,
@@ -39,6 +40,7 @@ export async function changePlanAction(formData: FormData) {
     targetId: orgId,
     detail: { planCode },
   });
+  updateTag(REMOTE_TAG.webris);
   revalidatePath(`/webris/${orgId}`);
   redirect(`/webris/${orgId}?planOk=1`);
 }
@@ -55,6 +57,7 @@ export async function cancelSubscriptionAction(formData: FormData) {
     targetType: "webris_organization",
     targetId: orgId,
   });
+  updateTag(REMOTE_TAG.webris);
   revalidatePath(`/webris/${orgId}`);
 }
 
@@ -81,6 +84,7 @@ export async function deleteAccountAction(formData: FormData) {
     detail: { confirmName },
   });
 
+  updateTag(REMOTE_TAG.webris);
   revalidatePath("/webris");
   redirect("/webris");
 }

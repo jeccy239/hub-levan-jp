@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listBlogPosts, BLOG_STATUS_LABEL, BlogNotFoundError, type BlogStatus } from "@/lib/webrisBlog";
+import { getBlogPosts, BLOG_STATUS_LABEL, BlogNotFoundError, type BlogStatus } from "@/lib/webrisBlog";
 import { WebrisApiError, WebrisNotConfiguredError } from "@/lib/webris";
 import BlogRowActions from "./BlogRowActions";
 
@@ -23,10 +23,10 @@ export default async function BlogListPage({
   const statusFilter: BlogStatus | undefined =
     params.status === "draft" || params.status === "published" ? params.status : undefined;
 
-  let posts: Awaited<ReturnType<typeof listBlogPosts>> = [];
+  let posts: Awaited<ReturnType<typeof getBlogPosts>> = [];
   let error: string | null = null;
   try {
-    posts = await listBlogPosts(statusFilter);
+    posts = await getBlogPosts(statusFilter);
   } catch (e) {
     if (e instanceof BlogNotFoundError) {
       error = "WEBRIS側にブログ連携API（/api/levanhub/blog）がまだ実装されていません。";

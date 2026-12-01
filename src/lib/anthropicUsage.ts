@@ -3,6 +3,8 @@
 // agents. Requires an Admin API key (starts with "sk-ant-admin...") from
 // https://console.anthropic.com/settings/admin-keys, organization-level.
 
+import { cachedRemote, REMOTE_TAG } from "./remoteCache";
+
 export type ClaudeCostBucket = {
   date: string; // YYYY-MM-DD
   costUsd: number;
@@ -87,3 +89,7 @@ export async function fetchUsdJpyRate(): Promise<{ rate: number; isLive: boolean
   }
   return { rate: FALLBACK_USD_JPY_RATE, isLive: false };
 }
+
+/** 表示用（短時間キャッシュ） */
+export const getClaudeCostReport = cachedRemote("claude-cost-report", REMOTE_TAG.anthropicCost, fetchClaudeCostReport);
+export const getUsdJpyRate = cachedRemote("usd-jpy-rate", REMOTE_TAG.fxRate, fetchUsdJpyRate);

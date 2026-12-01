@@ -24,7 +24,7 @@ const inputClass =
 
 export default async function LeadsPage() {
   const leads = await prisma.lead.findMany({
-    include: { company: true },
+    include: { company: { select: { name: true, website: true, industry: true } } },
     orderBy: [{ potentialScore: "desc" }, { createdAt: "desc" }],
   });
 

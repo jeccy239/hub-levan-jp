@@ -23,7 +23,7 @@ import {
   TASK_STATUS_LABEL,
   formatYen,
 } from "@/lib/labels";
-import { fetchWebrisOrganizations, WebrisApiError, WebrisNotConfiguredError } from "@/lib/webris";
+import { getWebrisOrganizations, WebrisApiError, WebrisNotConfiguredError } from "@/lib/webris";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +38,7 @@ const linkButton =
 export default async function CompanyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  const [company, statuses, leadSources] = await Promise.all([
+  const [company, statuses, leadSources, alreadyLinkedElsewhere] = await Promise.all([
     prisma.company.findUnique({
       where: { id },
       include: {
@@ -60,14 +60,18 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
     }),
     prisma.companyStatus.findMany({ orderBy: { order: "asc" } }),
     prisma.leadSource.findMany({ orderBy: { order: "asc" } }),
+    prisma.company.findMany({
+      where: { webrisOrganizationId: { not: null }, id: { not: id } },
+      select: { webrisOrganizationId: true },
+    }),
   ]);
 
   if (!company) notFound();
 
-  let webrisOrgs: Awaited<ReturnType<typeof fetchWebrisOrganizations>> = [];
+  let webrisOrgs: Awaited<ReturnType<typeof getWebrisOrganizations>> = [];
   let webrisError: string | null = null;
   try {
-    webrisOrgs = await fetchWebrisOrganizations();
+    webrisOrgs = await getWebrisOrganizations();
   } catch (e) {
     webrisError =
       e instanceof WebrisNotConfiguredError || e instanceof WebrisApiError
@@ -75,10 +79,6 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
         : "WEBRIS顧客情報の取得中に予期しないエラーが発生しました。";
   }
   const linkedWebrisOrg = webrisOrgs.find((o) => o.id === company.webrisOrganizationId) ?? null;
-  const alreadyLinkedElsewhere = await prisma.company.findMany({
-    where: { webrisOrganizationId: { not: null }, id: { not: company.id } },
-    select: { webrisOrganizationId: true },
-  });
   const takenIds = new Set(alreadyLinkedElsewhere.map((c) => c.webrisOrganizationId));
   const linkableOrgs = webrisOrgs.filter((o) => !takenIds.has(o.id));
 

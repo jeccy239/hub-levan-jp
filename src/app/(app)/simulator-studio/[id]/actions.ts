@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireUser } from "@/lib/authz";
 import { logAudit } from "@/lib/audit";
+import { REMOTE_TAG } from "@/lib/remoteCache";
 import { setSimulatorSecretPlan, SimulatorStudioApiError, SimulatorStudioNotConfiguredError } from "@/lib/simulator-studio";
 
 export type SecretPlanState = { ok: boolean; message: string } | null;
@@ -15,6 +16,7 @@ export async function toggleSecretPlan(_prev: SecretPlanState, formData: FormDat
   try {
     await setSimulatorSecretPlan(id, enabled);
     await logAudit({ userId: user.id, action: enabled ? "simulator_tenant.secret_plan.grant" : "simulator_tenant.secret_plan.revoke", targetType: "simulator_tenant", targetId: id });
+    updateTag(REMOTE_TAG.simulatorStudio);
     revalidatePath("/simulator-studio");
     revalidatePath(`/simulator-studio/${id}`);
     return { ok: true, message: enabled ? "シークレットプランを付与しました" : "シークレットプランを解除しました" };

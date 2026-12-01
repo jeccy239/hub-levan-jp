@@ -1,25 +1,39 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-type NavItem = {
-  href: string;
+type NavLink = { href: string; label: string };
+
+type NavGroup = {
+  key: string;
   label: string;
-  children?: { href: string; label: string }[];
+  // 表示サイズ（px）。元画像は大きいので、この幅に縮小して配信する。
+  logo: { src: string; width: number; height: number };
+  children: NavLink[];
 };
 
-const NAV_ITEMS: NavItem[] = [
+const NAV_LINKS: NavLink[] = [
   { href: "/", label: "ダッシュボード" },
   { href: "/companies", label: "顧客管理" },
   { href: "/leads", label: "リード管理" },
   { href: "/projects", label: "案件管理" },
   { href: "/tasks", label: "タスク" },
+];
+
+const NAV_GROUPS: NavGroup[] = [
   {
-    href: "/webris",
-    label: "WEBRIS（ウェブリス）",
+    key: "clipbase",
+    label: "クリップベース",
+    logo: { src: "/clipbaselogo.png", width: 140, height: 24 },
+    children: [{ href: "/clipbase/mail-tasks", label: "メールタスク" }],
+  },
+  {
+    key: "webris",
+    label: "WEBRIS",
+    logo: { src: "/webrislogo.png", width: 119, height: 25 },
     children: [
       { href: "/webris/dashboard", label: "ダッシュボード" },
       { href: "/webris", label: "顧客一覧" },
@@ -29,8 +43,9 @@ const NAV_ITEMS: NavItem[] = [
     ],
   },
   {
-    href: "/simulator-studio",
+    key: "simulator-studio",
     label: "シミュレータースタジオ",
+    logo: { src: "/simulatorstudiologo.png", width: 154, height: 19 },
     children: [
       { href: "/simulator-studio", label: "契約店舗一覧" },
       { href: "/simulator-studio/demos", label: "デモページ管理" },
@@ -50,28 +65,39 @@ function activeChildHref(pathname: string, children: { href: string }[]): string
 }
 
 const linkClass = (isActive: boolean) =>
-  `block rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+  `flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
     isActive
       ? "bg-[var(--surface)] text-[var(--text)] shadow-sm"
       : "text-[var(--text-dim)] hover:bg-[var(--surface)]/60 hover:text-[var(--text)]"
   }`;
 
-export default function Sidebar({
-  user,
-  onSignOut,
-}: {
-  user: { name?: string | null; email?: string | null } | null;
-  onSignOut: () => void;
-}) {
+/** 押したメニューの応答待ちを示す印。すぐ切り替わるときは出さない（globals.css で遅延表示）。 */
+function PendingDot() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden className={`nav-pending-dot ${pending ? "is-pending" : ""}`} />;
+}
+
+function NavItemLink({ href, label, isActive }: NavLink & { isActive: boolean }) {
+  return (
+    <Link href={href} className={linkClass(isActive)} aria-current={isActive ? "page" : undefined}>
+      {label}
+      <PendingDot />
+    </Link>
+  );
+}
+
+export default function Sidebar({ footer }: { footer: React.ReactNode }) {
   const pathname = usePathname();
   // md未満では常設せず、上部バーのメニューボタンで開閉するドロワーにする。
   const [open, setOpen] = useState(false);
+  // 手動で開閉したグループ。触っていないグループは、今いる画面を含むものだけ開く。
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   return (
     <>
       <div className="md:hidden sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--line)] bg-[var(--surface-2)] px-4">
         <Link href="/" className="block">
-          <Image src="/logo_blue_02.png" alt="LEVAN ビジネスOS" width={2000} height={512} className="h-7 w-auto" />
+          <Image src="/logo_blue_02.png" alt="LEVAN ビジネスOS" width={109} height={28} className="h-7 w-auto" />
         </Link>
         <button
           type="button"
@@ -97,68 +123,60 @@ export default function Sidebar({
             <Image
               src="/logo_blue_02.png"
               alt="LEVAN ビジネスOS"
-              width={2000}
-              height={512}
+              width={125}
+              height={32}
               priority
               className="h-8 w-auto"
             />
           </Link>
         </div>
-        <nav className="flex-1 px-3 space-y-0.5">
-          {NAV_ITEMS.map((item) => {
-            const selfActive = pathname === item.href || pathname.startsWith(item.href + "/");
-            const activeChild = item.children ? activeChildHref(pathname, item.children) : null;
-            const isGroupActive = selfActive || activeChild !== null;
-            const isActive = item.href === "/" ? pathname === "/" : selfActive;
-
-            if (!item.children) {
+        <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-4 space-y-0.5">
+          {NAV_LINKS.map((item) => (
+            <NavItemLink
+              key={item.href}
+              {...item}
+              isActive={pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"))}
+            />
+          ))}
+          <div className="pt-3 space-y-1">
+            {NAV_GROUPS.map((group) => {
+              const activeChild = activeChildHref(pathname, group.children);
+              const isOpen = toggled[group.key] ?? activeChild !== null;
+              const panelId = `nav-group-${group.key}`;
               return (
-                <Link key={item.href} href={item.href} className={linkClass(isActive)}>
-                  {item.label}
-                </Link>
+                <div key={group.key}>
+                  <button
+                    type="button"
+                    onClick={() => setToggled((t) => ({ ...t, [group.key]: !isOpen }))}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 hover:bg-[var(--surface)]/60"
+                  >
+                    <Image
+                      src={group.logo.src}
+                      alt={group.label}
+                      width={group.logo.width}
+                      height={group.logo.height}
+                      loading="eager"
+                    />
+                    <span
+                      aria-hidden
+                      className={`text-[10px] text-[var(--text-dim)] transition-transform ${isOpen ? "rotate-180" : ""}`}
+                    >
+                      ▼
+                    </span>
+                  </button>
+                  <div id={panelId} hidden={!isOpen} className="pl-2 pt-0.5 pb-1 space-y-0.5">
+                    {group.children.map((child) => (
+                      <NavItemLink key={child.href} {...child} isActive={activeChild === child.href} />
+                    ))}
+                  </div>
+                </div>
               );
-            }
-
-            return (
-              <div key={item.href}>
-                <div className={`px-3 pt-2 pb-1 text-xs font-medium ${isGroupActive ? "text-[var(--text)]" : "text-[var(--text-dim)]"}`}>
-                  {item.label}
-                </div>
-                <div className="pl-2 space-y-0.5">
-                  {item.children.map((child) => {
-                    const isChildActive = activeChild === child.href;
-                    return (
-                      <Link key={child.href} href={child.href} className={linkClass(isChildActive)}>
-                        {child.label}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </nav>
-        {user && (
-          <div className="px-3 py-4 border-t border-[var(--line)] space-y-1">
-            <Link
-              href="/settings/profile"
-              className={`block rounded-xl px-3 py-2 transition-colors ${
-                pathname === "/settings/profile" ? "bg-[var(--surface)] shadow-sm" : "hover:bg-[var(--surface)]/60"
-              }`}
-            >
-              <span className="block text-sm font-medium text-[var(--text)] truncate">{user.name ?? user.email}</span>
-              <span className="block text-[11px] text-[var(--text-dim)]">プロフィール設定</span>
-            </Link>
-            <form action={onSignOut}>
-              <button
-                type="submit"
-                className="w-full text-left rounded-xl px-3 py-2 text-sm font-medium text-[var(--text-dim)] hover:bg-[var(--surface)]/60 hover:text-[var(--text)]"
-              >
-                ログアウト
-              </button>
-            </form>
+            })}
           </div>
-        )}
+        </nav>
+        {footer}
       </aside>
     </>
   );

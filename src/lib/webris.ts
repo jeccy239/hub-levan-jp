@@ -4,6 +4,8 @@
 // two apps stay independently deployable. See docs/webris-integration.md
 // for the endpoint contract WEBRIS needs to implement.
 
+import { cachedRemote, REMOTE_TAG } from "./remoteCache";
+
 export type WebrisOrganization = {
   id: string;
   accountType: "company" | "manager";
@@ -68,6 +70,9 @@ export async function fetchWebrisOrganizations(): Promise<WebrisOrganization[]> 
   }
   return data as WebrisOrganization[];
 }
+
+/** 一覧表示用（短時間キャッシュ）。解約・削除・配信など正確さが要る処理では使わない。 */
+export const getWebrisOrganizations = cachedRemote("webris-organizations", REMOTE_TAG.webris, fetchWebrisOrganizations);
 
 export type WebrisPaymentMethod = {
   brand: string;
@@ -149,3 +154,6 @@ export async function fetchWebrisPlanChanges(): Promise<WebrisPlanChange[]> {
   const body = await webrisFetch(`/api/levanhub/plan-changes`);
   return Array.isArray(body) ? (body as WebrisPlanChange[]) : [];
 }
+
+/** 一覧表示用（短時間キャッシュ） */
+export const getWebrisPlanChanges = cachedRemote("webris-plan-changes", REMOTE_TAG.webris, fetchWebrisPlanChanges);

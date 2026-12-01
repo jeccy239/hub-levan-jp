@@ -28,7 +28,7 @@ export default async function CompaniesPage({
             ],
           }
         : undefined,
-      include: { status: true, leadSource: true, contacts: true },
+      include: { status: true, leadSource: true, _count: { select: { contacts: true } } },
       orderBy: { updatedAt: "desc" },
     }),
     prisma.companyStatus.findMany({ orderBy: { order: "asc" } }),
@@ -115,7 +115,7 @@ export default async function CompaniesPage({
                   )}
                 </td>
                 <td className="px-4 py-3 text-[var(--text-dim)]">{c.leadSource?.name ?? "—"}</td>
-                <td className="px-4 py-3 tabular-nums text-[var(--text)]">{c.contacts.length}</td>
+                <td className="px-4 py-3 tabular-nums text-[var(--text)]">{c._count.contacts}</td>
                 <td className="px-4 py-3 text-[var(--text-dim)]">
                   {c.lastContactAt ? c.lastContactAt.toLocaleDateString("ja-JP") : "—"}
                 </td>

@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireUser } from "@/lib/authz";
 import { logAudit } from "@/lib/audit";
+import { REMOTE_TAG } from "@/lib/remoteCache";
 import { createSimulatorDemo, deleteSimulatorDemo, SimulatorStudioApiError, SimulatorStudioNotConfiguredError } from "@/lib/simulator-studio";
 
 export type DemoFormState = { ok: boolean; message: string } | null;
@@ -22,6 +23,7 @@ export async function createDemo(_prev: DemoFormState, formData: FormData): Prom
   try {
     const demo = await createSimulatorDemo({ themeId, sourceTenantId, slug, name });
     await logAudit({ userId: user.id, action: "simulator_demo.create", targetType: "simulator_demo", targetId: demo.id });
+    updateTag(REMOTE_TAG.simulatorStudio);
     revalidatePath("/simulator-studio/demos");
     return { ok: true, message: `「${name}」を作成しました（${demo.publicUrl}）` };
   } catch (e) {
@@ -35,6 +37,7 @@ export async function deleteDemo(_prev: DemoFormState, formData: FormData): Prom
   try {
     await deleteSimulatorDemo(id);
     await logAudit({ userId: user.id, action: "simulator_demo.delete", targetType: "simulator_demo", targetId: id });
+    updateTag(REMOTE_TAG.simulatorStudio);
     revalidatePath("/simulator-studio/demos");
     return { ok: true, message: "削除しました" };
   } catch (e) {

@@ -663,3 +663,24 @@ model WebrisAdSpend {
 
   @@index([periodStart, periodEnd])
 }
+
+// ---------------------------------------------------------------------------
+// クリップベース（動画編集特化型のクラウドソーシング）の新規顧客への営業メール
+// 管理表（/clipbase/mail-tasks）。ここから送信はせず、進捗だけを記録する。
+// ---------------------------------------------------------------------------
+enum ClipbaseMailStatus {
+  UNSENT // メール未送信
+  SENT // メール済み
+  DECLINED // 見送り
+  WON // 成約
+}
+
+model ClipbaseMailTask {
+  id          String             @id @default(cuid())
+  companyName String
+  email       String             @unique // 小文字で保存。二重送信を防ぐため重複不可
+  status      ClipbaseMailStatus @default(UNSENT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

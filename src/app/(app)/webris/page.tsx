@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
-  fetchWebrisOrganizations,
-  fetchWebrisPlanChanges,
+  getWebrisOrganizations,
+  getWebrisPlanChanges,
   WEBRIS_PLAN_LABEL,
   WebrisApiError,
   WebrisNotConfiguredError,
@@ -99,13 +99,15 @@ export default async function WebrisCustomersPage({
   const planFilter = params.plan ?? "";
   const search = (params.q ?? "").trim();
 
-  let organizations: Awaited<ReturnType<typeof fetchWebrisOrganizations>> = [];
-  let planChanges: Awaited<ReturnType<typeof fetchWebrisPlanChanges>> = [];
+  let organizations: Awaited<ReturnType<typeof getWebrisOrganizations>> = [];
+  let planChanges: Awaited<ReturnType<typeof getWebrisPlanChanges>> = [];
   let error: string | null = null;
 
   try {
-    organizations = await fetchWebrisOrganizations();
-    planChanges = await fetchWebrisPlanChanges().catch(() => []);
+    [organizations, planChanges] = await Promise.all([
+      getWebrisOrganizations(),
+      getWebrisPlanChanges().catch(() => []),
+    ]);
   } catch (e) {
     error =
       e instanceof WebrisNotConfiguredError || e instanceof WebrisApiError

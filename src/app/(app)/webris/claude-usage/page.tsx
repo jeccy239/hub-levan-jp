@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
-  fetchClaudeCostReport,
-  fetchUsdJpyRate,
+  getClaudeCostReport,
+  getUsdJpyRate,
   AnthropicUsageNotConfiguredError,
   AnthropicUsageApiError,
 } from "@/lib/anthropicUsage";
@@ -39,15 +39,15 @@ export default async function ClaudeUsagePage({
   const from = params.from || currentMonth.from;
   const to = params.to || currentMonth.to;
 
-  let buckets: Awaited<ReturnType<typeof fetchClaudeCostReport>> = [];
+  let buckets: Awaited<ReturnType<typeof getClaudeCostReport>> = [];
   let error: string | null = null;
   let rate = 150;
   let rateIsLive = false;
 
   try {
     [buckets, { rate, isLive: rateIsLive }] = await Promise.all([
-      fetchClaudeCostReport(from, to),
-      fetchUsdJpyRate(),
+      getClaudeCostReport(from, to),
+      getUsdJpyRate(),
     ]);
   } catch (e) {
     error =

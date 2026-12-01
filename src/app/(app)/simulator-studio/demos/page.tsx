@@ -1,5 +1,5 @@
 import {
-  fetchSimulatorDemos,
+  getSimulatorDemos,
   SimulatorStudioApiError,
   SimulatorStudioNotConfiguredError,
   type SimulatorDemoCatalog,
@@ -18,7 +18,7 @@ export default async function SimulatorDemosPage() {
   let catalog: SimulatorDemoCatalog | null = null;
   let error: string | null = null;
   try {
-    catalog = await fetchSimulatorDemos();
+    catalog = await getSimulatorDemos();
   } catch (e) {
     error =
       e instanceof SimulatorStudioNotConfiguredError || e instanceof SimulatorStudioApiError

@@ -195,6 +195,8 @@ export type DashboardFetch = {
   fetchedAt: Date | null;
   fromCache: boolean;
   stale: boolean;
+  /** 前回の結果を先に表示し、裏で最新データを取得している */
+  refreshing?: boolean;
 };
 
 /**

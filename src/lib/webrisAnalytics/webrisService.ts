@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getWebrisConfig, WebrisNotConfiguredError } from "@/lib/webris";
 import { addDays, jstToday, rangeCacheKey, type ResolvedRange } from "./range";
@@ -15,6 +16,12 @@ import type { DashboardFetch, WebrisAnalyticsPayload } from "./types";
 const FRESH_MS_RECENT = 15 * 60 * 1000; // 直近を含む期間：GA4 がまだ動いている
 const FRESH_MS_PAST = 6 * 60 * 60 * 1000; // 3日以上前に終わった期間：ほぼ確定値
 const RETAIN_MS = 14 * 24 * 60 * 60 * 1000;
+const SERVE_STALE_MS = 24 * 60 * 60 * 1000; // 期限切れでも、これ以内なら先に表示して裏で更新
+const RETRY_AFTER_ERROR_MS = 5 * 60 * 1000;
+
+// 裏での再取得の多重実行と、失敗時の連続再試行を防ぐ（サーバーインスタンス単位）
+const inflight = new Map<string, Promise<unknown>>();
+const lastFailure = new Map<string, { at: number; message: string }>();
 
 function freshFor(range: ResolvedRange) {
   return range.current.end >= addDays(jstToday(), -2) ? FRESH_MS_RECENT : FRESH_MS_PAST;
@@ -57,7 +64,38 @@ async function requestPayload(range: ResolvedRange): Promise<WebrisAnalyticsPayl
   return body as WebrisAnalyticsPayload;
 }
 
-export async function getDashboardData(range: ResolvedRange, opts: { force?: boolean } = {}): Promise<DashboardFetch> {
+const errorMessage = (e: unknown) =>
+  e instanceof WebrisNotConfiguredError ? e.message : e instanceof Error ? e.message : "WEBRISのデータ取得に失敗しました。";
+
+async function fetchAndStore(key: string, range: ResolvedRange) {
+  const payload = await requestPayload(range);
+  const fetchedAt = new Date();
+  await prisma.webrisAnalyticsCache.upsert({
+    where: { key },
+    create: { key, payload: payload as never, fetchedAt },
+    update: { payload: payload as never, fetchedAt },
+  });
+  lastFailure.delete(key);
+  // 古い期間のキャッシュを掃除（カスタム期間で行が増え続けないように）
+  await prisma.webrisAnalyticsCache
+    .deleteMany({ where: { fetchedAt: { lt: new Date(Date.now() - RETAIN_MS) } } })
+    .catch(() => undefined);
+  return { payload, fetchedAt };
+}
+
+function refreshInBackground(key: string, range: ResolvedRange): Promise<unknown> {
+  const running = inflight.get(key);
+  if (running) return running;
+  const run = fetchAndStore(key, range)
+    .catch((e) => {
+      lastFailure.set(key, { at: Date.now(), message: errorMessage(e) });
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, run);
+  return run;
+}
+
+export async function getDashboardData(range: ResolvedRange, opts: { force?: boolean; serveStale?: boolean } = {}): Promise<DashboardFetch> {
   const key = dataKey(range);
   const cached = await prisma.webrisAnalyticsCache.findUnique({ where: { key } }).catch(() => null);
   const age = cached ? Date.now() - cached.fetchedAt.getTime() : Infinity;
@@ -66,22 +104,26 @@ export async function getDashboardData(range: ResolvedRange, opts: { force?: boo
     return { payload: cached.payload as unknown as WebrisAnalyticsPayload, error: null, fetchedAt: cached.fetchedAt, fromCache: true, stale: false };
   }
 
+  // 画面表示では WEBRIS の応答（数秒〜数十秒）を待たず、前回の結果を先に返す。
+  if (cached && opts.serveStale && !opts.force && age < SERVE_STALE_MS) {
+    const failure = lastFailure.get(key);
+    const failedRecently = failure !== undefined && Date.now() - failure.at < RETRY_AFTER_ERROR_MS;
+    if (!failedRecently) after(() => refreshInBackground(key, range));
+    return {
+      payload: cached.payload as unknown as WebrisAnalyticsPayload,
+      error: failedRecently ? failure.message : null,
+      fetchedAt: cached.fetchedAt,
+      fromCache: true,
+      stale: failedRecently,
+      refreshing: !failedRecently,
+    };
+  }
+
   try {
-    const payload = await requestPayload(range);
-    const fetchedAt = new Date();
-    await prisma.webrisAnalyticsCache.upsert({
-      where: { key },
-      create: { key, payload: payload as never, fetchedAt },
-      update: { payload: payload as never, fetchedAt },
-    });
-    // 古い期間のキャッシュを掃除（カスタム期間で行が増え続けないように）
-    await prisma.webrisAnalyticsCache
-      .deleteMany({ where: { fetchedAt: { lt: new Date(Date.now() - RETAIN_MS) } } })
-      .catch(() => undefined);
+    const { payload, fetchedAt } = await fetchAndStore(key, range);
     return { payload, error: null, fetchedAt, fromCache: false, stale: false };
   } catch (e) {
-    const message =
-      e instanceof WebrisNotConfiguredError ? e.message : e instanceof Error ? e.message : "WEBRISのデータ取得に失敗しました。";
+    const message = errorMessage(e);
     // 取得に失敗しても、前回の結果があれば「古いデータ」と明示して出す。
     if (cached) {
       return {

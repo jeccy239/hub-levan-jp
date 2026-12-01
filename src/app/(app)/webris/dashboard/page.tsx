@@ -1,3 +1,4 @@
+import { AutoRefresh } from "./AutoRefresh";
 import { DashLink } from "./LoadingBar";
 import { listAdSpend, summarizeAdSpend } from "@/lib/webrisAnalytics/adsService";
 import { getAiSummary } from "@/lib/webrisAnalytics/aiSummary";
@@ -57,7 +58,7 @@ export default async function WebrisDashboardPage({ searchParams }: { searchPara
   const tab: TabKey = TABS.some((t) => t.key === sp.tab) ? (sp.tab as TabKey) : "overview";
 
   const [data, ads, adsPrev, aiSummary, adEntries] = await Promise.all([
-    getDashboardData(range),
+    getDashboardData(range, { serveStale: true }),
     summarizeAdSpend(range.current),
     summarizeAdSpend(range.previous),
     getAiSummary(range),
@@ -109,10 +110,12 @@ export default async function WebrisDashboardPage({ searchParams }: { searchPara
           <RefreshButton params={rangeParams} />
           <p className="text-[11px] text-[var(--text-dim)] tabular-nums">
             Last updated {data.fetchedAt ? fmtDateTime(data.fetchedAt) : "—"}
-            {data.fromCache && !data.stale && "（キャッシュ）"}
+            {data.refreshing ? "（最新データを取得中…）" : data.fromCache && !data.stale && "（キャッシュ）"}
           </p>
         </div>
       </header>
+
+      {data.refreshing && <AutoRefresh intervalMs={10_000} />}
 
       {data.error && (
         <div className="rounded-2xl border border-[var(--danger)]/30 bg-[var(--danger-tint)] px-5 py-3 text-sm text-[var(--text)]">

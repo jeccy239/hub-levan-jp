@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
     // Vercel が復元したキャッシュから、新しいクラスを含まない古い Tailwind CSS が
     // 使われ、本番だけレイアウトが崩れた（2026-09-17）。
     turbopackFileSystemCacheForBuild: false,
+    // 一度開いた画面は30秒間ブラウザ側で使い回し、メニューの行き来を即時にする。
+    // Server Action で revalidatePath / updateTag を呼ぶと破棄される。
+    staleTimes: { dynamic: 30 },
   },
   // 社内ツールのため、全ページに X-Robots-Tag を付けて検索エンジンからの
   // インデックスを確実に防ぐ（layout.tsx の robots メタデータの保険）。

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  fetchSimulatorTenants,
+  getSimulatorTenants,
   isSimulatorSecret,
   SIMULATOR_SECRET_STYLE,
   SIMULATOR_STATUS_LABEL,
@@ -46,7 +46,7 @@ export default async function SimulatorStudioTenantsPage({
   let tenants: SimulatorTenant[] = [];
   let error: string | null = null;
   try {
-    tenants = await fetchSimulatorTenants();
+    tenants = await getSimulatorTenants();
   } catch (e) {
     error =
       e instanceof SimulatorStudioNotConfiguredError || e instanceof SimulatorStudioApiError

@@ -11,7 +11,7 @@ export default async function TasksPage() {
   const tasks = await prisma.task.findMany({
     where: { status: { not: "DONE" } },
     orderBy: [{ dueDate: "asc" }, { priority: "desc" }],
-    include: { company: true, assignee: true },
+    include: { company: { select: { id: true, name: true } }, assignee: { select: { name: true } } },
   });
 
   const overdue = tasks.filter((t) => t.dueDate && t.dueDate < new Date());

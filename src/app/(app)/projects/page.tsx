@@ -6,8 +6,9 @@ export const dynamic = "force-dynamic";
 export default async function ProjectsPage() {
   const projects = await prisma.project.findMany({
     include: {
-      customer: { include: { company: true } },
-      contentItems: true,
+      customer: { select: { company: { select: { name: true, website: true } } } },
+      // 本文(draftBody)まで読むと重いので、件数の集計に使う status だけ取る
+      contentItems: { select: { status: true } },
     },
     orderBy: { createdAt: "desc" },
   });

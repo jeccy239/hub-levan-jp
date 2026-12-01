@@ -1,4 +1,5 @@
-import Link from "next/link";
+import HoverLink from "@/components/HoverLink";
+import { OptimisticRemovable, RemoveForm } from "@/components/OptimisticRemovable";
 import { prisma } from "@/lib/prisma";
 import { updateTaskStatus } from "../companies/actions";
 import { TASK_PRIORITY_LABEL } from "@/lib/labels";
@@ -58,28 +59,31 @@ function TaskRow({
   };
 }) {
   return (
-    <div className={`${card} flex items-center justify-between gap-4`}>
+    <OptimisticRemovable
+      action={updateTaskStatus.bind(null, task.id, "DONE", task.companyId ?? undefined)}
+      className={`${card} flex items-center justify-between gap-4`}
+    >
       <div className="text-sm text-[var(--text)]">
         <div className="font-medium">{task.title}</div>
         <div className="text-xs text-[var(--text-dim)] mt-0.5">
           {task.company && (
-            <Link href={`/companies/${task.company.id}`} className="text-[var(--accent)] hover:underline">
+            <HoverLink href={`/companies/${task.company.id}`} className="text-[var(--accent)] hover:underline">
               {task.company.name}
-            </Link>
+            </HoverLink>
           )}
           {task.dueDate && ` ・ 期限 ${task.dueDate.toLocaleDateString("ja-JP")}`} ・ 優先度{" "}
           {TASK_PRIORITY_LABEL[task.priority]}
           {task.assignee && ` ・ ${task.assignee.name}`}
         </div>
       </div>
-      <form action={updateTaskStatus.bind(null, task.id, "DONE", task.companyId ?? undefined)}>
+      <RemoveForm>
         <button
           type="submit"
           className="text-xs px-2.5 py-1 rounded-full font-medium bg-[var(--surface-2)] text-[var(--text-dim)] hover:bg-[var(--line)]"
         >
           完了にする
         </button>
-      </form>
-    </div>
+      </RemoveForm>
+    </OptimisticRemovable>
   );
 }

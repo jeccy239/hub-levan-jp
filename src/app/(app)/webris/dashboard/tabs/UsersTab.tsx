@@ -1,4 +1,4 @@
-import { DashLink } from "../LoadingBar";
+import { DashLink } from "@/components/LoadingBar";
 import { DASH, fmtDate, fmtInt, fmtJpy, shortId } from "@/lib/webrisAnalytics/format";
 import { sectionData } from "@/lib/webrisAnalytics/metrics";
 import { EmptyRow, Pager, Panel, SectionNotice, numClass, tdClass, thClass } from "../ui";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HoverLink from "@/components/HoverLink";
 import {
   getClaudeCostReport,
   getUsdJpyRate,
@@ -83,7 +83,7 @@ export default async function ClaudeUsagePage({
             {monthOptions.map((m) => {
               const isActive = m.from === from && m.to === to;
               return (
-                <Link
+                <HoverLink
                   key={m.from}
                   href={`/webris/claude-usage?from=${m.from}&to=${m.to}`}
                   className={`text-sm px-3.5 py-1.5 rounded-full font-medium transition-colors ${
@@ -93,7 +93,7 @@ export default async function ClaudeUsagePage({
                   }`}
                 >
                   {m.label}
-                </Link>
+                </HoverLink>
               );
             })}
           </div>

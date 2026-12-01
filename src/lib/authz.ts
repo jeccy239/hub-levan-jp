@@ -1,7 +1,14 @@
+import { cache } from "react";
 import { auth } from "./auth";
 import { prisma } from "./prisma";
 
 export type SessionUser = { id: string; email: string; name?: string | null; role: string };
+
+// 1回の画面描画の中で同じものを何度も取らないためのまとめ（描画をまたいでは残らない）
+const getSession = cache(() => auth());
+const findUser = cache((id: string) =>
+  prisma.user.findUnique({ where: { id }, select: { id: true, name: true, email: true, role: true } }),
+);
 
 const APPROVER_ROLES = ["ADMIN", "MANAGER"];
 
@@ -12,7 +19,7 @@ const APPROVER_ROLES = ["ADMIN", "MANAGER"];
  * server actions a page's forms invoke.
  */
 export async function requireUser(): Promise<SessionUser> {
-  const session = await auth();
+  const session = await getSession();
   if (!session?.user) {
     throw new Error("認証が必要です。再度ログインしてください。");
   }
@@ -29,10 +36,17 @@ export async function requireUser(): Promise<SessionUser> {
  */
 export async function getCurrentUser() {
   const session = await requireUser();
-  return prisma.user.findUniqueOrThrow({
-    where: { id: session.id },
-    select: { id: true, name: true, email: true, role: true },
-  });
+  const user = await findUser(session.id);
+  if (!user) throw new Error("ユーザーが見つかりません。再度ログインしてください。");
+  return user;
+}
+
+/** サイドバー表示用。DBを優先し、取れないときはセッションの値で代用する（例外は投げない）。 */
+export async function getDisplayUser(): Promise<{ name?: string | null; email?: string | null } | null> {
+  const session = await getSession();
+  if (!session?.user) return null;
+  const user = session.user.id ? await findUser(session.user.id).catch(() => null) : null;
+  return user ?? session.user;
 }
 
 /** 差出人名。プロフィールで設定した表示名を常に最新で返す。 */

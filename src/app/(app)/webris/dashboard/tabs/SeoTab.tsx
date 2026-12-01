@@ -1,4 +1,4 @@
-import { DashLink } from "../LoadingBar";
+import { DashLink } from "@/components/LoadingBar";
 import { DASH, fmtDate, fmtInt, fmtPct, fmtPosition } from "@/lib/webrisAnalytics/format";
 import { buildChannels, buildSeo, RANK_TREND_LABEL, sectionData, type RankTrend } from "@/lib/webrisAnalytics/metrics";
 import type { Metric } from "@/lib/webrisAnalytics/types";

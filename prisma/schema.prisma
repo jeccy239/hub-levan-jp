@@ -129,6 +129,8 @@ model Company {
   tasks            Task[]
   tags             CompanyTag[]
   files            FileAsset[]
+
+  @@index([updatedAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -206,6 +208,7 @@ model Activity {
 
   @@index([companyId])
   @@index([occurredAt])
+  @@index([contactId])
 }
 
 enum TaskPriority {
@@ -254,6 +257,7 @@ model CompanyTag {
   tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([companyId, tagId])
+  @@index([tagId])
 }
 
 // Metadata-only for now — points at an external URL (Drive/Dropbox/etc).
@@ -358,6 +362,9 @@ model OutreachMessage {
 
   @@index([leadId])
   @@index([companyId])
+  @@index([direction, sentAt])
+  @@index([openedAt])
+  @@index([clickedAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -390,6 +397,7 @@ model AiDecisionLog {
 
   @@index([agentName])
   @@index([targetType, targetId])
+  @@index([leadId])
 }
 
 // ---------------------------------------------------------------------------
@@ -442,6 +450,7 @@ model Proposal {
   contract  Contract?
 
   @@index([leadId])
+  @@index([meetingId])
 }
 
 model Customer {
@@ -470,6 +479,9 @@ model Contract {
   renewalDate   DateTime
 
   createdAt DateTime @default(now())
+
+  @@index([customerId])
+  @@index([renewalDate])
 }
 
 // ---------------------------------------------------------------------------
@@ -574,6 +586,8 @@ model UpsellProposal {
 
   approvedById String?
   createdAt    DateTime @default(now())
+
+  @@index([customerId])
 }
 
 // ---------------------------------------------------------------------------
@@ -686,4 +700,6 @@ model ClipbaseMailTask {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
 }

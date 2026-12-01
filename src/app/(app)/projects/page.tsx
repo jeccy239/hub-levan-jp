@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HoverLink from "@/components/HoverLink";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export default async function ProjectsPage() {
           const needsReview = project.contentItems.filter((c) => c.status === "HUMAN_REVIEW").length;
 
           return (
-            <Link
+            <HoverLink
               key={project.id}
               href={`/projects/${project.id}`}
               className="border border-[var(--line)] rounded-2xl p-5 bg-[var(--surface)] shadow-sm hover:shadow-md transition-shadow"
@@ -46,7 +46,7 @@ export default async function ProjectsPage() {
                   <span className="text-[var(--danger)] font-medium">要レビュー {needsReview}</span>
                 )}
               </div>
-            </Link>
+            </HoverLink>
           );
         })}
         {projects.length === 0 && (

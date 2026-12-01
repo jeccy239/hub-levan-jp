@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { OptimisticRemovable, RemoveForm } from "@/components/OptimisticRemovable";
+import SubmitButton from "@/components/SubmitButton";
+import CompanyTaskRow from "./CompanyTaskRow";
 import { prisma } from "@/lib/prisma";
 import {
   addContact,
@@ -13,14 +16,12 @@ import {
   removeTag,
   unlinkWebrisOrganization,
   updateCompany,
-  updateTaskStatus,
 } from "../actions";
 import {
   ACTIVITY_TYPE_LABEL,
   CONTACT_ROLE_LABEL,
   LEAD_STATUS_LABEL,
   TASK_PRIORITY_LABEL,
-  TASK_STATUS_LABEL,
   formatYen,
 } from "@/lib/labels";
 import { getWebrisOrganizations, WebrisApiError, WebrisNotConfiguredError } from "@/lib/webris";
@@ -52,10 +53,13 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
             project: true,
           },
         },
-        activities: { orderBy: { occurredAt: "desc" }, include: { user: true, contact: true } },
-        tasks: { orderBy: [{ status: "asc" }, { dueDate: "asc" }], include: { assignee: true } },
+        activities: {
+          orderBy: { occurredAt: "desc" },
+          include: { user: { select: { name: true } }, contact: { select: { name: true } } },
+        },
+        tasks: { orderBy: [{ status: "asc" }, { dueDate: "asc" }], include: { assignee: { select: { name: true } } } },
         tags: { include: { tag: true } },
-        files: { orderBy: { createdAt: "desc" }, include: { uploadedBy: true } },
+        files: { orderBy: { createdAt: "desc" }, include: { uploadedBy: { select: { name: true } } } },
       },
     }),
     prisma.companyStatus.findMany({ orderBy: { order: "asc" } }),
@@ -99,17 +103,19 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
       {/* タグ */}
       <div className="flex flex-wrap items-center gap-2 -mt-4">
         {company.tags.map(({ tag }) => (
-          <span
+          <OptimisticRemovable
             key={tag.id}
+            as="span"
+            action={removeTag.bind(null, company.id, tag.id)}
             className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-[var(--surface-2)] text-[var(--text-dim)]"
           >
             {tag.name}
-            <form action={removeTag.bind(null, company.id, tag.id)}>
-              <button type="submit" className="hover:text-[var(--danger)]" aria-label={`${tag.name}を削除`}>
+            <RemoveForm>
+              <SubmitButton className="hover:text-[var(--danger)]" aria-label={`${tag.name}を削除`}>
                 ×
-              </button>
-            </form>
-          </span>
+              </SubmitButton>
+            </RemoveForm>
+          </OptimisticRemovable>
         ))}
         <details className="inline-block">
           <summary className="text-xs text-[var(--accent)] cursor-pointer list-none hover:underline">
@@ -118,9 +124,9 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
           <form action={addTag} className="mt-2 flex gap-2">
             <input type="hidden" name="companyId" value={company.id} />
             <input name="name" placeholder="タグ名" required className={`${inputClass} text-xs py-1.5`} />
-            <button type="submit" className="text-xs bg-[var(--surface-2)] hover:bg-[var(--line)] rounded-lg px-3 py-1.5 text-[var(--text)]">
+            <SubmitButton className="text-xs bg-[var(--surface-2)] hover:bg-[var(--line)] rounded-lg px-3 py-1.5 text-[var(--text)]">
               追加
-            </button>
+            </SubmitButton>
           </form>
         </details>
       </div>
@@ -173,9 +179,9 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
               {linkedWebrisOrg.subscriptionStatus ?? "無料プラン"}
             </div>
             <form action={unlinkWebrisOrganization.bind(null, company.id)}>
-              <button type="submit" className={linkButton}>
+              <SubmitButton className={linkButton}>
                 連携を解除
-              </button>
+              </SubmitButton>
             </form>
           </div>
         ) : (
@@ -189,9 +195,9 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                 </option>
               ))}
             </select>
-            <button type="submit" className={primaryButton} disabled={linkableOrgs.length === 0}>
+            <SubmitButton className={primaryButton} disabled={linkableOrgs.length === 0}>
               連携する
-            </button>
+            </SubmitButton>
           </form>
         )}
       </section>
@@ -276,9 +282,9 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
             メモ
             <textarea name="note" defaultValue={company.note ?? ""} rows={3} className={`mt-1 w-full ${inputClass}`} />
           </label>
-          <button type="submit" className={`sm:col-span-2 justify-self-start ${primaryButton}`}>
+          <SubmitButton className={`sm:col-span-2 justify-self-start ${primaryButton}`}>
             保存
-          </button>
+          </SubmitButton>
         </form>
       </section>
 
@@ -287,7 +293,11 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
         <h2 className="font-semibold text-[var(--text)]">担当者</h2>
         <div className="space-y-3">
           {company.contacts.map((contact) => (
-            <div key={contact.id} className="border border-[var(--line)] rounded-xl p-4 flex items-start justify-between gap-4">
+            <OptimisticRemovable
+              key={contact.id}
+              action={deleteContact.bind(null, contact.id, company.id)}
+              className="border border-[var(--line)] rounded-xl p-4 flex items-start justify-between gap-4"
+            >
               <div className="text-sm text-[var(--text)]">
                 <div className="font-medium">
                   {contact.name}
@@ -303,12 +313,10 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                   {contact.mobile && <span>{contact.mobile}</span>}
                 </div>
               </div>
-              <form action={deleteContact.bind(null, contact.id, company.id)}>
-                <button type="submit" className={linkButton}>
-                  削除
-                </button>
-              </form>
-            </div>
+              <RemoveForm>
+                <SubmitButton className={linkButton}>削除</SubmitButton>
+              </RemoveForm>
+            </OptimisticRemovable>
           ))}
           {company.contacts.length === 0 && (
             <p className="text-sm text-[var(--text-dim)]">まだ担当者が登録されていません。</p>
@@ -330,9 +338,9 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
               <option value="OPERATIONAL">実務担当者</option>
               <option value="OTHER">その他</option>
             </select>
-            <button type="submit" className={`sm:col-span-3 justify-self-start ${primaryButton}`}>
+            <SubmitButton className={`sm:col-span-3 justify-self-start ${primaryButton}`}>
               追加
-            </button>
+            </SubmitButton>
           </form>
         </details>
       </section>
@@ -367,9 +375,9 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
             className={`sm:col-span-3 ${inputClass}`}
           />
           <input name="result" placeholder="結果" className={inputClass} />
-          <button type="submit" className={`sm:col-span-4 justify-self-start ${primaryButton}`}>
+          <SubmitButton className={`sm:col-span-4 justify-self-start ${primaryButton}`}>
             記録
-          </button>
+          </SubmitButton>
         </form>
 
         <div className="space-y-3">
@@ -412,35 +420,27 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
               </option>
             ))}
           </select>
-          <button type="submit" className={`sm:col-span-4 justify-self-start ${primaryButton}`}>
+          <SubmitButton className={`sm:col-span-4 justify-self-start ${primaryButton}`}>
             追加
-          </button>
+          </SubmitButton>
         </form>
 
         <div className="space-y-2">
           {company.tasks.map((t) => (
-            <div key={t.id} className="border border-[var(--line)] rounded-xl p-3 flex items-center justify-between gap-4">
-              <div className="text-sm text-[var(--text)]">
-                <span className={t.status === "DONE" ? "line-through text-[var(--text-dim)]" : ""}>{t.title}</span>
-                <span className="ml-2 text-xs text-[var(--text-dim)]">
+            <CompanyTaskRow
+              key={t.id}
+              id={t.id}
+              companyId={company.id}
+              title={t.title}
+              status={t.status}
+              detail={
+                <>
                   {t.dueDate && `期限 ${t.dueDate.toLocaleDateString("ja-JP")} ・ `}
                   優先度 {TASK_PRIORITY_LABEL[t.priority]}
                   {t.assignee && ` ・ ${t.assignee.name}`}
-                </span>
-              </div>
-              <form action={updateTaskStatus.bind(null, t.id, t.status === "DONE" ? "TODO" : "DONE", company.id)}>
-                <button
-                  type="submit"
-                  className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-                    t.status === "DONE"
-                      ? "bg-[var(--accent)] text-white"
-                      : "bg-[var(--surface-2)] text-[var(--text-dim)] hover:bg-[var(--line)]"
-                  }`}
-                >
-                  {TASK_STATUS_LABEL[t.status]}
-                </button>
-              </form>
-            </div>
+                </>
+              }
+            />
           ))}
           {company.tasks.length === 0 && <p className="text-sm text-[var(--text-dim)]">まだタスクがありません。</p>}
         </div>
@@ -457,14 +457,18 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
           <input name="fileName" placeholder="ファイル名" required className={inputClass} />
           <input name="url" placeholder="URL" required className={inputClass} />
           <input name="note" placeholder="メモ（任意）" className={inputClass} />
-          <button type="submit" className={`sm:col-span-3 justify-self-start ${primaryButton}`}>
+          <SubmitButton className={`sm:col-span-3 justify-self-start ${primaryButton}`}>
             追加
-          </button>
+          </SubmitButton>
         </form>
 
         <div className="space-y-2">
           {company.files.map((f) => (
-            <div key={f.id} className="border border-[var(--line)] rounded-xl p-3 flex items-center justify-between gap-4 text-sm">
+            <OptimisticRemovable
+              key={f.id}
+              action={deleteFile.bind(null, f.id, company.id)}
+              className="border border-[var(--line)] rounded-xl p-3 flex items-center justify-between gap-4 text-sm"
+            >
               <div>
                 <a href={f.url} target="_blank" rel="noreferrer" className="text-[var(--accent)] hover:underline font-medium">
                   {f.fileName}
@@ -473,12 +477,10 @@ export default async function CompanyDetailPage({ params }: { params: Promise<{ 
                   {f.uploadedBy.name} ・ {f.createdAt.toLocaleDateString("ja-JP")}
                 </span>
               </div>
-              <form action={deleteFile.bind(null, f.id, company.id)}>
-                <button type="submit" className={linkButton}>
-                  削除
-                </button>
-              </form>
-            </div>
+              <RemoveForm>
+                <SubmitButton className={linkButton}>削除</SubmitButton>
+              </RemoveForm>
+            </OptimisticRemovable>
           ))}
           {company.files.length === 0 && <p className="text-sm text-[var(--text-dim)]">まだファイルがありません。</p>}
         </div>

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import Form from "next/form";
+import HoverLink from "@/components/HoverLink";
 import {
   getWebrisOrganizations,
   getWebrisPlanChanges,
@@ -244,7 +245,7 @@ export default async function WebrisCustomersPage({
 
           <section className="space-y-3">
             <div className="inline-flex flex-wrap gap-1 p-1 rounded-full bg-black/[0.05] backdrop-blur-xl backdrop-saturate-150 border border-white/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_1px_2px_rgba(0,0,0,0.04)]">
-              <Link
+              <HoverLink
                 href={`/webris${buildQuery({ ...currentParams, from: "all", to: undefined })}`}
                 className={`text-sm px-3.5 py-1.5 rounded-full font-medium transition-all duration-200 ${
                   isAllTime
@@ -253,11 +254,11 @@ export default async function WebrisCustomersPage({
                 }`}
               >
                 全期間
-              </Link>
+              </HoverLink>
               {monthOptions.map((m) => {
                 const isActive = !isAllTime && m.from === from && m.to === to;
                 return (
-                  <Link
+                  <HoverLink
                     key={m.from}
                     href={`/webris${buildQuery({ ...currentParams, from: m.from, to: m.to })}`}
                     className={`text-sm px-3.5 py-1.5 rounded-full font-medium transition-all duration-200 ${
@@ -267,7 +268,7 @@ export default async function WebrisCustomersPage({
                     }`}
                   >
                     {m.label}
-                  </Link>
+                  </HoverLink>
                 );
               })}
             </div>
@@ -312,7 +313,7 @@ export default async function WebrisCustomersPage({
             ].map((t) => {
               const isActive = typeFilter === t.value;
               return (
-                <Link
+                <HoverLink
                   key={t.value || "all"}
                   href={`/webris${buildQuery({ ...currentParams, type: t.value || undefined })}`}
                   className={`text-xs px-3 py-1.5 rounded-full font-medium transition-all duration-200 ${
@@ -322,13 +323,13 @@ export default async function WebrisCustomersPage({
                   }`}
                 >
                   {t.label}
-                </Link>
+                </HoverLink>
               );
             })}
           </div>
 
           {/* 検索・絞り込み */}
-          <form method="get" className="border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-sm p-4 space-y-3">
+          <Form action="/webris" className="border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-sm p-4 space-y-3">
             {isAllTime && <input type="hidden" name="from" value="all" />}
             {!isAllTime && from && <input type="hidden" name="from" value={from} />}
             {!isAllTime && to && <input type="hidden" name="to" value={to} />}
@@ -336,12 +337,14 @@ export default async function WebrisCustomersPage({
 
             <div className="flex flex-wrap gap-3">
               <input
+                key={`q-${search}`}
                 name="q"
                 defaultValue={search}
                 placeholder="アカウント名・担当者名・メールで検索"
                 className="flex-1 min-w-[220px] border border-[var(--line)] rounded-xl px-3.5 py-2 text-xs bg-[var(--surface)] text-[var(--text)] placeholder:text-[var(--text-dim)]"
               />
               <select
+                key={`plan-${planFilter}`}
                 name="plan"
                 defaultValue={planFilter}
                 className="border border-[var(--line)] rounded-xl px-3 py-2 text-xs bg-[var(--surface)] text-[var(--text)]"
@@ -360,15 +363,15 @@ export default async function WebrisCustomersPage({
                 絞り込み
               </button>
               {filtersActive && (
-                <Link
+                <HoverLink
                   href={`/webris${buildQuery(periodParam)}`}
                   className="text-xs text-[var(--text-dim)] hover:text-[var(--text)] rounded-xl px-4 py-2 font-medium"
                 >
                   クリア
-                </Link>
+                </HoverLink>
               )}
             </div>
-          </form>
+          </Form>
 
           <div className="overflow-x-auto border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-sm">
             <table className="w-full text-[11px]">
@@ -405,9 +408,9 @@ export default async function WebrisCustomersPage({
                         <div className="flex items-start gap-2.5">
                           <Avatar srcs={nameAvatarSrcs} name={avatarName} size={26} />
                           <div className="min-w-0">
-                            <Link href={`/webris/${detailId}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
+                            <HoverLink href={`/webris/${detailId}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
                               {isManager ? org.name : contract.name}
-                            </Link>
+                            </HoverLink>
                             {!isManager && contract.websiteUrl && <div className="text-[10px] text-[var(--text-dim)]">{contract.websiteUrl}</div>}
                             {isChildOfContract && (
                               <div className="text-[10px] text-[var(--accent)] mt-0.5">
@@ -423,9 +426,9 @@ export default async function WebrisCustomersPage({
                                     {memberships.map((m, i) => (
                                       <span key={m.organizationId}>
                                         {i > 0 && "、"}
-                                        <Link href={`/webris/${m.organizationId}`} className="text-[var(--accent)] hover:underline">
+                                        <HoverLink href={`/webris/${m.organizationId}`} className="text-[var(--accent)] hover:underline">
                                           {m.organizationName}
-                                        </Link>
+                                        </HoverLink>
                                         （{ROLE_LABEL[m.role] ?? m.role}）
                                       </span>
                                     ))}
@@ -484,12 +487,12 @@ export default async function WebrisCustomersPage({
                         {!isManager && contract.currentPeriodEnd ? new Date(contract.currentPeriodEnd).toLocaleDateString("ja-JP") : "—"}
                       </td>
                       <td className="px-3 py-2 text-right whitespace-nowrap">
-                        <Link
+                        <HoverLink
                           href={`/webris/${detailId}`}
                           className="inline-block text-[11px] font-semibold rounded-lg px-3 py-1.5 bg-[var(--accent)] text-white hover:bg-[var(--accent-strong)] shadow-sm"
                         >
                           詳細を見る
-                        </Link>
+                        </HoverLink>
                       </td>
                     </tr>
                   );
@@ -515,9 +518,9 @@ export default async function WebrisCustomersPage({
               {planChanges.map((c, i) => (
                 <div key={i} className="px-5 py-3 flex items-center justify-between text-sm">
                   <div className="text-[var(--text)]">
-                    <Link href={`/webris/${c.organizationId}`} className="font-medium hover:text-[var(--accent)]">
+                    <HoverLink href={`/webris/${c.organizationId}`} className="font-medium hover:text-[var(--accent)]">
                       {c.organizationName}
-                    </Link>
+                    </HoverLink>
                     <span className="text-[var(--text-dim)] mx-2">
                       {c.from ? WEBRIS_PLAN_LABEL[c.from] ?? c.from : "—"} → {c.to ? WEBRIS_PLAN_LABEL[c.to] ?? c.to : "—"}
                     </span>

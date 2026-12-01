@@ -31,7 +31,23 @@ export default async function SalesAiPage() {
     getWebrisOrganizations().catch(() => []),
     prisma.lead.findMany({
       where: { status: { in: [LeadStatus.QUALIFIED, LeadStatus.CONTACTED, LeadStatus.RESEARCHED] } },
-      include: { company: { include: { contacts: { where: { email: { not: null } }, take: 1 } } } },
+      select: {
+        id: true,
+        status: true,
+        potentialScore: true,
+        company: {
+          select: {
+            name: true,
+            website: true,
+            toolInterest: true,
+            detectedTools: true,
+            seoGaps: true,
+            publicEmail: true,
+            instagramUrl: true,
+            contacts: { where: { email: { not: null } }, take: 1, select: { email: true } },
+          },
+        },
+      },
       orderBy: [{ potentialScore: "desc" }, { createdAt: "desc" }],
       take: 100,
     }),

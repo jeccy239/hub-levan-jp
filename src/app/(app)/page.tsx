@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/authz";
+import { getCurrentUser, requireUser } from "@/lib/authz";
 
 // Always shows live counts — must never be statically prerendered at build
 // time (would either bake in stale numbers or fail the build if the DB is
@@ -36,40 +36,35 @@ function jpy(n: number) {
 }
 
 export default async function DashboardPage() {
-  const user = await getCurrentUser();
+  const { id: userId } = await requireUser();
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const renewalHorizon = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000);
 
   const [
-    totalLeads,
-    qualified,
+    user,
+    leadsByStatus,
     pendingMessages,
     pendingProposals,
     pendingUpsells,
-    decisions,
     totalCost,
-    activeContracts,
-    activeContractSum,
+    contractTotals,
     myTasks,
     upcomingRenewals,
     recentActivities,
     recentMessages,
     contentByStatus,
-    monthMessagesSent,
-    monthMessagesOpened,
+    monthMessages,
   ] = await Promise.all([
-    prisma.lead.count(),
-    prisma.lead.count({ where: { status: { in: ["QUALIFIED", "CONTACTED", "REPLIED", "INTERESTED"] } } }),
+    getCurrentUser(),
+    prisma.lead.groupBy({ by: ["status"], _count: { _all: true } }),
     prisma.outreachMessage.count({ where: { direction: "OUTBOUND", approvalStatus: "PENDING" } }),
     prisma.proposal.count({ where: { status: "PENDING" } }),
     prisma.upsellProposal.count({ where: { status: "PENDING" } }),
-    prisma.aiDecisionLog.count(),
     prisma.aiDecisionLog.aggregate({ _sum: { costUsd: true } }),
-    prisma.contract.count(),
-    prisma.contract.aggregate({ _sum: { monthlyFeeJpy: true } }),
+    prisma.contract.aggregate({ _count: { _all: true }, _sum: { monthlyFeeJpy: true } }),
     prisma.task.findMany({
-      where: { assigneeId: user.id, status: { not: "DONE" } },
+      where: { assigneeId: userId, status: { not: "DONE" } },
       orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }],
       take: 6,
       include: { company: { select: { name: true } } },
@@ -89,23 +84,39 @@ export default async function DashboardPage() {
       where: { direction: "OUTBOUND", sentAt: { not: null } },
       orderBy: { sentAt: "desc" },
       take: 5,
-      include: { lead: { include: { company: { select: { name: true } } } }, company: { select: { name: true } } },
+      select: {
+        id: true,
+        subject: true,
+        sentAt: true,
+        openedAt: true,
+        clickedAt: true,
+        toEmail: true,
+        lead: { select: { company: { select: { name: true } } } },
+        company: { select: { name: true } },
+      },
     }),
     prisma.contentItem.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.outreachMessage.count({
+    // _count.openedAt は openedAt が入っている行だけを数える（＝開封数）
+    prisma.outreachMessage.aggregate({
       where: { direction: "OUTBOUND", sentAt: { gte: monthStart } },
-    }),
-    prisma.outreachMessage.count({
-      where: { direction: "OUTBOUND", sentAt: { gte: monthStart }, openedAt: { not: null } },
+      _count: { _all: true, openedAt: true },
     }),
   ]);
+
+  const leadCount = (statuses?: string[]) =>
+    leadsByStatus.reduce((sum, l) => (!statuses || statuses.includes(l.status) ? sum + l._count._all : sum), 0);
+  const totalLeads = leadCount();
+  const qualified = leadCount(["QUALIFIED", "CONTACTED", "REPLIED", "INTERESTED"]);
+  const activeContracts = contractTotals._count._all;
+  const monthMessagesSent = monthMessages._count._all;
+  const monthMessagesOpened = monthMessages._count.openedAt;
 
   const pendingApprovalsTotal = pendingMessages + pendingProposals + pendingUpsells;
   const openRate = monthMessagesSent > 0 ? Math.round((monthMessagesOpened / monthMessagesSent) * 100) : null;
 
   const cards = [
     { label: "契約中の顧客", value: activeContracts.toLocaleString("ja-JP"), href: "/companies" },
-    { label: "月次契約金額（MRR）", value: jpy(Number(activeContractSum._sum.monthlyFeeJpy ?? 0)), href: "/companies" },
+    { label: "月次契約金額（MRR）", value: jpy(Number(contractTotals._sum.monthlyFeeJpy ?? 0)), href: "/companies" },
     { label: "登録リード数", value: totalLeads.toLocaleString("ja-JP"), href: "/leads" },
     { label: "営業対象（調査済み以降）", value: qualified.toLocaleString("ja-JP"), href: "/leads" },
     { label: "承認待ち合計", value: pendingApprovalsTotal.toLocaleString("ja-JP"), href: "/leads" },

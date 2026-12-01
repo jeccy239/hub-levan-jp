@@ -1,4 +1,5 @@
-import Link from "next/link";
+import Form from "next/form";
+import HoverLink from "@/components/HoverLink";
 import {
   getSimulatorTenants,
   isSimulatorSecret,
@@ -110,21 +111,22 @@ export default async function SimulatorStudioTenantsPage({
           <div className="inline-flex flex-wrap gap-1 p-1 rounded-full bg-black/[0.05] backdrop-blur-xl backdrop-saturate-150 border border-white/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_1px_2px_rgba(0,0,0,0.04)]">
             {[{ value: "", label: "すべて" }, ...Object.entries(SIMULATOR_STATUS_LABEL).map(([value, label]) => ({ value, label }))].map(
               (s) => (
-                <Link
+                <HoverLink
                   key={s.value || "all"}
                   href={`/simulator-studio${buildQuery({ status: s.value || undefined, q: search || undefined })}`}
                   className={pill(statusFilter === s.value)}
                 >
                   {s.label}
-                </Link>
+                </HoverLink>
               ),
             )}
           </div>
 
-          <form method="get" className="border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-sm p-4">
+          <Form action="/simulator-studio" className="border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-sm p-4">
             {statusFilter && <input type="hidden" name="status" value={statusFilter} />}
             <div className="flex flex-wrap gap-3">
               <input
+                key={search}
                 name="q"
                 defaultValue={search}
                 placeholder="店舗名・URL・担当者名・メールで検索"
@@ -137,15 +139,15 @@ export default async function SimulatorStudioTenantsPage({
                 検索
               </button>
               {search && (
-                <Link
+                <HoverLink
                   href={`/simulator-studio${buildQuery({ status: statusFilter || undefined })}`}
                   className="text-xs text-[var(--text-dim)] hover:text-[var(--text)] rounded-xl px-4 py-2 font-medium"
                 >
                   クリア
-                </Link>
+                </HoverLink>
               )}
             </div>
-          </form>
+          </Form>
 
           <div className="overflow-x-auto border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-sm">
             <table className="w-full text-[11px]">
@@ -170,9 +172,9 @@ export default async function SimulatorStudioTenantsPage({
                       <div className="flex items-start gap-2.5">
                         <Avatar srcs={[faviconUrl(t.websiteUrl)]} name={t.name} size={26} />
                         <div className="min-w-0">
-                          <Link href={`/simulator-studio/${t.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
+                          <HoverLink href={`/simulator-studio/${t.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
                             {t.name}
-                          </Link>
+                          </HoverLink>
                           <div className="text-[10px] text-[var(--text-dim)]">
                             <a href={t.publicUrl} target="_blank" rel="noreferrer" className="hover:underline">
                               {t.publicUrl.replace(/^https?:\/\//, "")}
@@ -209,12 +211,12 @@ export default async function SimulatorStudioTenantsPage({
                     <td className="px-3 py-2 tabular-nums text-right text-[var(--text)]">{t.simulationCount30d}</td>
                     <td className="px-3 py-2 text-[var(--text-dim)] whitespace-nowrap">{new Date(t.createdAt).toLocaleDateString("ja-JP")}</td>
                     <td className="px-3 py-2 text-right whitespace-nowrap">
-                      <Link
+                      <HoverLink
                         href={`/simulator-studio/${t.id}`}
                         className="inline-block text-[11px] font-semibold rounded-lg px-3 py-1.5 bg-[var(--accent)] text-white hover:bg-[var(--accent-strong)] shadow-sm"
                       >
                         詳細を見る
-                      </Link>
+                      </HoverLink>
                     </td>
                   </tr>
                 ))}

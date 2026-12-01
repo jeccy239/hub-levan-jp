@@ -1,5 +1,6 @@
 "use client";
 
+import SubmitButton from "@/components/SubmitButton";
 import { cancelSubscriptionAction } from "../actions";
 
 export default function CancelSubscriptionForm({ orgId }: { orgId: string }) {
@@ -13,12 +14,11 @@ export default function CancelSubscriptionForm({ orgId }: { orgId: string }) {
       }}
     >
       <input type="hidden" name="orgId" value={orgId} />
-      <button
-        type="submit"
+      <SubmitButton
         className="text-sm bg-[var(--danger)] hover:opacity-90 text-white rounded-xl px-4 py-2 font-medium shadow-sm"
       >
         今すぐ解約する
-      </button>
+      </SubmitButton>
     </form>
   );
 }

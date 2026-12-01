@@ -1,4 +1,4 @@
-import { DashLink } from "./LoadingBar";
+import { DashLink } from "@/components/LoadingBar";
 import type { ReactNode } from "react";
 import type { Kpi, KpiFormat } from "@/lib/webrisAnalytics/metrics";
 import { change } from "@/lib/webrisAnalytics/metrics";

@@ -1,4 +1,4 @@
-import { DashLink } from "../LoadingBar";
+import { DashLink } from "@/components/LoadingBar";
 import { DASH, fmtDuration, fmtInt, fmtPct } from "@/lib/webrisAnalytics/format";
 import { buildNotFound, buildPages, PAGE_RANKINGS, rankPages, sectionData, type PageRanking } from "@/lib/webrisAnalytics/metrics";
 import { Delta, EmptyRow, Pager, Panel, SectionNotice, SmallSampleNote, numClass, tdClass, thClass } from "../ui";

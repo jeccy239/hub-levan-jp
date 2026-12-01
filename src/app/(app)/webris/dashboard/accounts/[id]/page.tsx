@@ -1,4 +1,5 @@
-import { DashLink } from "../../LoadingBar";
+import { DashLink } from "@/components/LoadingBar";
+import { AutoRefresh } from "../../AutoRefresh";
 import { notFound } from "next/navigation";
 import { fmtDate, fmtDateTime, fmtInt, fmtJpy } from "@/lib/webrisAnalytics/format";
 import { sectionData } from "@/lib/webrisAnalytics/metrics";
@@ -35,7 +36,7 @@ function Row({ label, children, note }: { label: string; children: React.ReactNo
  */
 export default async function WebrisAccountInsightPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = await getDashboardData(resolveRange({}));
+  const data = await getDashboardData(resolveRange({}), { serveStale: true });
   const product = data.payload ? sectionData(data.payload.product) : null;
 
   if (!product) {
@@ -67,6 +68,7 @@ export default async function WebrisAccountInsightPage({ params }: { params: Pro
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-5">
+      {data.refreshing && <AutoRefresh intervalMs={10_000} />}
       <DashLink href="/webris/dashboard?tab=users" className="text-xs text-[var(--accent)] hover:underline">
         ← ユーザー一覧へ
       </DashLink>

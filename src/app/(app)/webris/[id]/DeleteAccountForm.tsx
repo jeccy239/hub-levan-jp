@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import SubmitButton from "@/components/SubmitButton";
 import { deleteAccountAction } from "../actions";
 
 export default function DeleteAccountForm({ orgId, orgName }: { orgId: string; orgName: string }) {
@@ -28,13 +29,12 @@ export default function DeleteAccountForm({ orgId, orgName }: { orgId: string; o
           autoComplete="off"
         />
       </label>
-      <button
-        type="submit"
+      <SubmitButton
         disabled={!matches}
         className="text-sm bg-[var(--danger)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl px-4 py-2 font-medium shadow-sm"
       >
         アカウントを完全に削除する
-      </button>
+      </SubmitButton>
     </form>
   );
 }

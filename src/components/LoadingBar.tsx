@@ -4,17 +4,15 @@ import Link, { useLinkStatus } from "next/link";
 import { useEffect, useSyncExternalStore, type ComponentProps } from "react";
 
 /**
- * 読み込み中に画面上部へ出す青いバー（WEBRISのイメージカラー）。
+ * 更新中・読み込み中に画面上部へ出す青いバー。全画面共通で、色は WEBRIS の
+ * #3D7EFF（globals.css の .webris-loading-bar）。
  *
- * ダッシュボードは WEBRIS の集計API・GA4・Search Console・Stripe を経由するため、
- * 期間やタブを切り替えた直後は見た目が変わらない時間がある。その間、進行中で
- * あることを上部のバーで示す。色は WEBRIS 側の #3D7EFF（globals.css の
- * .webris-loading-bar）で、HUB の青(--accent)とは区別している。
+ * - 保存・削除などの更新（Server Action）と、画面データの取得（画面遷移・再取得）は
+ *   通信を見て自動で表示する。各ボタンやフォーム側の対応は要らない。
+ * - 通信の前後も含めて出したい箇所は <LoadingSignal> で知らせる。
  *
  * 読み込み中は左から少しずつ伸び（終わりが分からないので 90% 手前で減速）、
- * 終わったら右端まで伸びきってから消える。バー本体は layout.tsx に1つだけ置き、
- * 各リンク・フォームは <LoadingSignal> で「読み込み中」を知らせるだけにしている
- * （遷移でリンクが消えても完了アニメーションが途切れないようにするため）。
+ * 終わったら右端まで伸びきってから消える。バー本体は app/layout.tsx に1つだけ置く。
  */
 
 type Phase = "idle" | "loading" | "done";
@@ -73,7 +71,42 @@ export function LoadingSignal({ show }: { show: boolean }) {
   return null;
 }
 
+/** 更新・画面データ取得の通信か。裏の先読み（prefetch）と、それ以外の通信は対象外。 */
+function isTrackedRequest(init?: RequestInit): boolean {
+  if (!init?.headers) return false;
+  const headers = new Headers(init.headers);
+  if (headers.has("next-action")) return true;
+  return headers.has("rsc") && !headers.has("next-router-prefetch") && !headers.has("next-router-segment-prefetch");
+}
+
+/** 応答を最後まで受け取るまで待つ（本体は複製を読むので、呼び出し元には影響しない）。 */
+async function waitForBody(copy: Response) {
+  const reader = copy.body?.getReader();
+  while (reader && !(await reader.read()).done);
+}
+
+/** fetch の引数も戻り値も変えず、対象の通信の開始と終了だけを数える。 */
+function trackRequests(): () => void {
+  const original = window.fetch;
+  const tracked: typeof window.fetch = (input, init) => {
+    const response = original.call(window, input, init);
+    if (!isTrackedRequest(init)) return response;
+    // React の描画中に呼ばれることがあるため、状態の更新は次のタイミングに回す
+    queueMicrotask(() => setActive(1));
+    response
+      .then((r) => waitForBody(r.clone()))
+      .catch(() => undefined) // 失敗・中断は呼び出し元が処理する
+      .finally(() => setActive(-1));
+    return response;
+  };
+  window.fetch = tracked;
+  return () => {
+    if (window.fetch === tracked) window.fetch = original;
+  };
+}
+
 export function TopLoadingBar() {
+  useEffect(trackRequests, []);
   const { phase, progress } = useSyncExternalStore(
     subscribe,
     () => bar,

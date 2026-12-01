@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { memo, useCallback, useDeferredValue, useMemo, useRef, useState, useTransition } from "react";
 import { draftTemplateAction, sendBulkOutreachAction, sendTestEmailAction } from "../actions";
 import { HTML_PRESETS, HTML_SNIPPETS, PRESETS, VARIABLES } from "./templates";
 import { fillPreview, unresolvedVariables } from "./preview";
@@ -29,6 +29,37 @@ const KIND_BADGE: Record<string, string> = {
   company: "bg-[var(--surface-2)] text-[var(--text-dim)]",
   webris: "bg-[var(--gold-tint)] text-[var(--gold)]",
 };
+
+/** 宛先1行。本文や件名の入力のたびに全行を描き直さないよう memo 化している。 */
+const RecipientRow = memo(function RecipientRow({
+  recipient: r,
+  checked,
+  onToggle,
+}: {
+  recipient: Recipient;
+  checked: boolean;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <label className="flex items-center gap-3 px-5 py-2.5 text-sm cursor-pointer hover:bg-[var(--surface-2)]/60">
+      <input type="checkbox" checked={checked} onChange={() => onToggle(r.id)} />
+      <span className="flex-1 min-w-0">
+        <span className="block text-[var(--text)] truncate">
+          {r.name}
+          {r.alreadyContacted && (
+            <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[var(--gold-tint)] text-[var(--gold)]">
+              送信済
+            </span>
+          )}
+        </span>
+        <span className="block text-[11px] text-[var(--text-dim)] truncate">{r.email}</span>
+      </span>
+      {r.meta && (
+        <span className={`text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap ${KIND_BADGE[r.kind]}`}>{r.meta}</span>
+      )}
+    </label>
+  );
+});
 
 export default function ComposeForm({
   recipients,
@@ -85,6 +116,8 @@ export default function ComposeForm({
 
   const filledSubject = fillPreview(subject, previewTarget, senderName);
   const filledBody = fillPreview(body, previewTarget, senderName);
+  // 送信可否の判定は常に最新の本文で行い、プレビューの描き直しだけを入力より後回しにする
+  const previewBody = useDeferredValue(filledBody);
   const badVars = [...new Set([...unresolvedVariables(filledSubject), ...unresolvedVariables(filledBody)])];
 
   // サイト解析データが無い宛先に {{tools}}/{{seoGap}} を使うと、実測ではなく
@@ -122,14 +155,14 @@ export default function ComposeForm({
     });
   }
 
-  function toggleOne(id: string) {
+  const toggleOne = useCallback((id: string) => {
     setSelected((prev) => {
       const n = new Set(prev);
       if (n.has(id)) n.delete(id);
       else n.add(id);
       return n;
     });
-  }
+  }, []);
 
   function generateWithAi() {
     setStatus(null);
@@ -449,28 +482,7 @@ export default function ComposeForm({
             ) : (
               <div className="max-h-72 overflow-y-auto border-t border-[var(--line)] divide-y divide-[var(--line)]">
                 {visible.map((r) => (
-                  <label
-                    key={r.id}
-                    className="flex items-center gap-3 px-5 py-2.5 text-sm cursor-pointer hover:bg-[var(--surface-2)]/60"
-                  >
-                    <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggleOne(r.id)} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[var(--text)] truncate">
-                        {r.name}
-                        {r.alreadyContacted && (
-                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[var(--gold-tint)] text-[var(--gold)]">
-                            送信済
-                          </span>
-                        )}
-                      </span>
-                      <span className="block text-[11px] text-[var(--text-dim)] truncate">{r.email}</span>
-                    </span>
-                    {r.meta && (
-                      <span className={`text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap ${KIND_BADGE[r.kind]}`}>
-                        {r.meta}
-                      </span>
-                    )}
-                  </label>
+                  <RecipientRow key={r.id} recipient={r} checked={selected.has(r.id)} onToggle={toggleOne} />
                 ))}
                 {visible.length === 0 && (
                   <p className="px-5 py-8 text-center text-sm text-[var(--text-dim)]">
@@ -509,12 +521,12 @@ export default function ComposeForm({
                   <iframe
                     title="HTMLプレビュー"
                     sandbox=""
-                    srcDoc={filledBody}
+                    srcDoc={previewBody}
                     className="w-full h-[380px] rounded-lg border border-[var(--line)] bg-white"
                   />
                 ) : (
                   <div className="text-[13px] leading-relaxed whitespace-pre-wrap text-[var(--text-dim)] max-h-[380px] overflow-y-auto">
-                    {filledBody}
+                    {previewBody}
                   </div>
                 )}
               </div>

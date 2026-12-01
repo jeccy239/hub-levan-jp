@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import HoverLink from "@/components/HoverLink";
 import { useMemo, useState } from "react";
 
 export type LeadRow = {
@@ -121,9 +121,9 @@ export default function LeadTable({ rows, sendableCount }: { rows: LeadRow[]; se
             {filtered.map((r) => (
               <tr key={r.leadId} className="border-b border-[var(--line)] last:border-0 hover:bg-[var(--surface-2)]/60 transition-colors">
                 <td className="px-4 py-3 max-w-xs">
-                  <Link href={`/leads/${r.leadId}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
+                  <HoverLink href={`/leads/${r.leadId}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
                     {r.company}
-                  </Link>
+                  </HoverLink>
                   <div className="text-xs text-[var(--text-dim)] truncate mt-0.5">
                     {r.recipient ? (
                       <span title="サイトで公開されている問い合わせ先">✉ {r.recipient}</span>

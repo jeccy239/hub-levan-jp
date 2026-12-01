@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import SubmitButton from "@/components/SubmitButton";
 import { prisma } from "@/lib/prisma";
 import {
   approveContent,
@@ -62,9 +63,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         </div>
         {project.contentItems.length === 0 && (
           <form action={generateKeywords.bind(null, project.id)}>
-            <button type="submit" className={primaryButton}>
+            <SubmitButton className={primaryButton}>
               SEO戦略を生成（Agent 06）
-            </button>
+            </SubmitButton>
           </form>
         )}
       </div>
@@ -97,9 +98,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
               {item.status === "KEYWORD" && (
                 <form action={generateDraft.bind(null, item.id, project.id)}>
-                  <button type="submit" className={primaryButton}>
+                  <SubmitButton className={primaryButton}>
                     記事を生成（Agent 07）
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
 
@@ -120,9 +121,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
               {item.status === "DRAFTED" && (
                 <form action={runQc.bind(null, item.id, project.id)}>
-                  <button type="submit" className={primaryButton}>
+                  <SubmitButton className={primaryButton}>
                     品質チェックを実行（Agent 08）
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
 
@@ -146,23 +147,23 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               {(item.status === "QC_REVIEWED" || item.status === "HUMAN_REVIEW") && (
                 <div className="flex gap-2">
                   <form action={approveContent.bind(null, item.id, project.id)}>
-                    <button type="submit" className={linkButton("accent")}>
+                    <SubmitButton className={linkButton("accent")}>
                       承認
-                    </button>
+                    </SubmitButton>
                   </form>
                   <form action={sendBackToDraft.bind(null, item.id, project.id)}>
-                    <button type="submit" className={linkButton("neutral")}>
+                    <SubmitButton className={linkButton("neutral")}>
                       差し戻し
-                    </button>
+                    </SubmitButton>
                   </form>
                 </div>
               )}
 
               {item.status === "APPROVED" && (
                 <form action={publishContent.bind(null, item.id, project.id)}>
-                  <button type="submit" className={primaryButton}>
+                  <SubmitButton className={primaryButton}>
                     CMSに入稿して公開
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
 
@@ -246,9 +247,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             placeholder="主要検索クエリ（カンマ区切り）"
             className="col-span-4 border border-[var(--line)] rounded-xl px-3 py-2 text-sm bg-[var(--surface)]"
           />
-          <button type="submit" className={`col-span-4 ${primaryButton} justify-self-start`}>
+          <SubmitButton className={`col-span-4 ${primaryButton} justify-self-start`}>
             レポートを生成
-          </button>
+          </SubmitButton>
         </form>
 
         <div className="space-y-3">
@@ -269,9 +270,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               <p className="text-sm whitespace-pre-wrap text-[var(--text)]">{report.summaryText}</p>
               {report.status === "DRAFT" && (
                 <form action={sendReport.bind(null, report.id, project.id)}>
-                  <button type="submit" className={linkButton("accent")}>
+                  <SubmitButton className={linkButton("accent")}>
                     承認して顧客に送信
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
               {report.sentAt && (
@@ -288,9 +289,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-[var(--text)]">アップセル提案（Agent 10）</h2>
           <form action={generateUpsell.bind(null, project.customer.id, project.id)}>
-            <button type="submit" className={primaryButton}>
+            <SubmitButton className={primaryButton}>
               提案候補を抽出
-            </button>
+            </SubmitButton>
           </form>
         </div>
 
@@ -317,22 +318,22 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               {u.status === "PENDING" && (
                 <div className="flex gap-2">
                   <form action={approveUpsellAction.bind(null, u.id, project.id)}>
-                    <button type="submit" className={linkButton("accent")}>
+                    <SubmitButton className={linkButton("accent")}>
                       承認
-                    </button>
+                    </SubmitButton>
                   </form>
                   <form action={rejectUpsellAction.bind(null, u.id, project.id)}>
-                    <button type="submit" className={linkButton("danger")}>
+                    <SubmitButton className={linkButton("danger")}>
                       却下
-                    </button>
+                    </SubmitButton>
                   </form>
                 </div>
               )}
               {u.status === "APPROVED" && (
                 <form action={presentUpsellAction.bind(null, u.id, project.id)}>
-                  <button type="submit" className={linkButton("accent")}>
+                  <SubmitButton className={linkButton("accent")}>
                     顧客に提案済みにする
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
             </div>

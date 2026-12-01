@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import {
@@ -136,9 +137,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           <h2 className="font-semibold text-[var(--text)]">営業メッセージ（Agent 02）</h2>
           {!pendingMessage && (
             <form action={generateOutreachDraft.bind(null, lead.id)}>
-              <button type="submit" className={primaryButton}>
+              <SubmitButton className={primaryButton}>
                 営業文を生成
-              </button>
+              </SubmitButton>
             </form>
           )}
         </div>
@@ -172,14 +173,14 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                   {m.approvalStatus === "PENDING" && (
                     <>
                       <form action={approveMessage.bind(null, m.id, lead.id)}>
-                        <button className={linkButton("accent")} type="submit">
+                        <SubmitButton className={linkButton("accent")}>
                           承認して送信
-                        </button>
+                        </SubmitButton>
                       </form>
                       <form action={declineMessage.bind(null, m.id, lead.id)}>
-                        <button className={linkButton("danger")} type="submit">
+                        <SubmitButton className={linkButton("danger")}>
                           却下
-                        </button>
+                        </SubmitButton>
                       </form>
                     </>
                   )}
@@ -207,9 +208,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               className={`flex-1 ${textInput}`}
               rows={2}
             />
-            <button type="submit" className={`${secondaryButton} self-start`}>
+            <SubmitButton className={`${secondaryButton} self-start`}>
               記録して分類
-            </button>
+            </SubmitButton>
           </form>
         </details>
       </section>
@@ -219,9 +220,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           <h2 className="font-semibold text-[var(--text)]">商談〜契約</h2>
           {READY_FOR_MEETING.includes(lead.status) && lead.meetings.length === 0 && (
             <form action={generateBriefing.bind(null, lead.id)}>
-              <button type="submit" className={primaryButton}>
+              <SubmitButton className={primaryButton}>
                 商談ブリーフィングを生成（Agent 03）
-              </button>
+              </SubmitButton>
             </form>
           )}
         </div>
@@ -274,9 +275,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                     className={`w-full ${textInput}`}
                     rows={3}
                   />
-                  <button type="submit" className={secondaryButton}>
+                  <SubmitButton className={secondaryButton}>
                     議事録を記録して提案書を生成（Agent 04）
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
 
@@ -313,14 +314,14 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                   {p.status === "PENDING" && (
                     <div className="flex gap-2">
                       <form action={approveProposalAction.bind(null, p.id, lead.id)}>
-                        <button className={linkButton("accent")} type="submit">
+                        <SubmitButton className={linkButton("accent")}>
                           承認
-                        </button>
+                        </SubmitButton>
                       </form>
                       <form action={rejectProposalAction.bind(null, p.id, lead.id)}>
-                        <button className={linkButton("danger")} type="submit">
+                        <SubmitButton className={linkButton("danger")}>
                           却下
-                        </button>
+                        </SubmitButton>
                       </form>
                     </div>
                   )}
@@ -341,9 +342,9 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                         defaultValue={p.amountJpy.toString()}
                         className={textInput}
                       />
-                      <button type="submit" className={`col-span-3 ${primaryButton}`}>
+                      <SubmitButton className={`col-span-3 ${primaryButton}`}>
                         契約を記録（成約にする）
-                      </button>
+                      </SubmitButton>
                     </form>
                   )}
                 </div>

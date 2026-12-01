@@ -1,4 +1,6 @@
-import Link from "next/link";
+import HoverLink from "@/components/HoverLink";
+import Pager, { PAGE_SIZE, parsePage } from "@/components/Pager";
+import SubmitButton from "@/components/SubmitButton";
 import { prisma } from "@/lib/prisma";
 import { createLead } from "./actions";
 import { LEAD_STATUS_LABEL } from "@/lib/labels";
@@ -22,11 +24,24 @@ const STATUS_STYLE: Record<string, string> = {
 const inputClass =
   "border border-[var(--line)] rounded-xl px-3.5 py-2.5 bg-[var(--surface)] text-[var(--text)] placeholder:text-[var(--text-dim)]";
 
-export default async function LeadsPage() {
-  const leads = await prisma.lead.findMany({
-    include: { company: { select: { name: true, website: true, industry: true } } },
-    orderBy: [{ potentialScore: "desc" }, { createdAt: "desc" }],
-  });
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const page = parsePage((await searchParams).page);
+  const [leads, total] = await Promise.all([
+    prisma.lead.findMany({
+      select: {
+        id: true,
+        status: true,
+        seoScore: true,
+        potentialScore: true,
+        lastContactedAt: true,
+        company: { select: { name: true, website: true, industry: true } },
+      },
+      orderBy: [{ potentialScore: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+    prisma.lead.count(),
+  ]);
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10 space-y-10">
@@ -47,12 +62,11 @@ export default async function LeadsPage() {
         <input name="website" placeholder="https://example.com" required className={inputClass} />
         <input name="industry" placeholder="業種" className={inputClass} />
         <input name="location" placeholder="所在地" className={inputClass} />
-        <button
-          type="submit"
+        <SubmitButton
           className="sm:col-span-4 justify-self-start bg-[var(--accent)] hover:bg-[var(--accent-strong)] text-white rounded-xl px-5 py-2.5 text-sm font-medium shadow-sm"
         >
           リード登録してAgent 01を実行
-        </button>
+        </SubmitButton>
       </form>
 
       <div className="overflow-x-auto border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-sm">
@@ -74,9 +88,9 @@ export default async function LeadsPage() {
                 className="border-b border-[var(--line)] last:border-0 hover:bg-[var(--surface-2)] transition-colors"
               >
                 <td className="px-4 py-3">
-                  <Link href={`/leads/${lead.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
+                  <HoverLink href={`/leads/${lead.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
                     {lead.company.name}
-                  </Link>
+                  </HoverLink>
                   <div className="text-xs text-[var(--text-dim)]">{lead.company.website}</div>
                 </td>
                 <td className="px-4 py-3 text-[var(--text-dim)]">{lead.company.industry ?? "—"}</td>
@@ -108,6 +122,8 @@ export default async function LeadsPage() {
           </tbody>
         </table>
       </div>
+
+      <Pager page={page} total={total} hrefFor={(n) => `/leads?page=${n}`} />
     </div>
   );
 }

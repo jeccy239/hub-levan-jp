@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HoverLink from "@/components/HoverLink";
 import { getBlogPosts, BLOG_STATUS_LABEL, BlogNotFoundError, type BlogStatus } from "@/lib/webrisBlog";
 import { WebrisApiError, WebrisNotConfiguredError } from "@/lib/webris";
 import BlogRowActions from "./BlogRowActions";
@@ -52,12 +52,12 @@ export default async function BlogListPage({
             webris.levan.jp/blog に載せる記事を作成・公開します。公開・更新後、最大2分で反映されます。
           </p>
         </div>
-        <Link
+        <HoverLink
           href="/blog/new"
           className="shrink-0 text-sm font-semibold px-4 py-2 rounded-full bg-[var(--accent)] text-white hover:bg-[var(--accent-strong)] transition-colors whitespace-nowrap"
         >
           新規作成
-        </Link>
+        </HoverLink>
       </header>
 
       {params.deleted && (
@@ -76,7 +76,7 @@ export default async function BlogListPage({
             {tabs.map((t) => {
               const active = statusFilter === t.value;
               return (
-                <Link
+                <HoverLink
                   key={t.label}
                   href={t.value ? `/blog?status=${t.value}` : "/blog"}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
@@ -86,7 +86,7 @@ export default async function BlogListPage({
                   }`}
                 >
                   {t.label}
-                </Link>
+                </HoverLink>
               );
             })}
           </div>
@@ -117,12 +117,12 @@ export default async function BlogListPage({
                         {post.category}
                       </span>
                     )}
-                    <Link
+                    <HoverLink
                       href={`/blog/${post.id}`}
                       className="text-sm font-medium text-[var(--text)] truncate hover:text-[var(--accent)]"
                     >
                       {post.title}
-                    </Link>
+                    </HoverLink>
                   </div>
                   <div className="text-[11px] text-[var(--text-dim)] mt-0.5 truncate">
                     <span className="font-mono">/{post.slug}</span>

@@ -129,8 +129,8 @@ textarea:focus {
 }
 
 /* -------------------------------------------------------------------------
- * WEBRISダッシュボードの読み込みバー（画面上部）。色はWEBRISのイメージカラー。
- * 実体は src/app/(app)/webris/dashboard/LoadingBar.tsx。
+ * 更新・読み込みバー（全画面共通、画面上部）。色はWEBRISのイメージカラー。
+ * 実体は src/components/LoadingBar.tsx。
  * ---------------------------------------------------------------------- */
 .webris-loading-bar {
   background: linear-gradient(90deg, #3d7eff 0%, #6f9dff 100%);

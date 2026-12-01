@@ -6,7 +6,7 @@
 // あるため、種別と契約プランは常に画面まで持っていく。
 
 import { prisma } from "./prisma";
-import { fetchWebrisOrganizations } from "./webris";
+import { fetchWebrisOrganizations, getWebrisOrganizations } from "./webris";
 import { LeadStatus } from "@/generated/prisma/client";
 
 export { isValidEmail, parseManualEmails } from "./parseEmails";
@@ -53,8 +53,10 @@ function toolsOf(company: { detectedTools: unknown; seoGaps: unknown }) {
 /**
  * 送信可能な宛先を全系統から集める。アドレスが無い相手は返さない
  * （画面には「なぜ送れないか」を別途出す）。
+ *
+ * 送信処理では必ず最新を取り直す。cached は画面の一覧表示だけで使うこと。
  */
-export async function collectRecipients(): Promise<{
+export async function collectRecipients({ cached = false }: { cached?: boolean } = {}): Promise<{
   recipients: Recipient[];
   /** アドレスが取れず送信対象にできなかった企業数 */
   unreachableCount: number;
@@ -63,21 +65,42 @@ export async function collectRecipients(): Promise<{
   const [leads, companies, webrisResult] = await Promise.all([
     prisma.lead.findMany({
       where: { status: { in: [LeadStatus.RESEARCHED, LeadStatus.QUALIFIED, LeadStatus.CONTACTED] } },
-      include: { company: { include: { contacts: { where: { email: { not: null } }, take: 1 } } } },
+      select: {
+        id: true,
+        status: true,
+        potentialScore: true,
+        company: {
+          select: {
+            name: true,
+            website: true,
+            publicEmail: true,
+            detectedTools: true,
+            seoGaps: true,
+            contacts: { where: { email: { not: null } }, take: 1, select: { email: true } },
+          },
+        },
+      },
       orderBy: [{ potentialScore: "desc" }, { createdAt: "desc" }],
       take: 300,
     }),
     // リードが付いていない企業＝CRMだけに存在する既存顧客・取引先
     prisma.company.findMany({
       where: { lead: null },
-      include: {
-        contacts: { where: { email: { not: null } }, take: 1 },
+      select: {
+        id: true,
+        name: true,
+        website: true,
+        industry: true,
+        publicEmail: true,
+        detectedTools: true,
+        seoGaps: true,
+        contacts: { where: { email: { not: null } }, take: 1, select: { email: true } },
         customer: { select: { id: true } },
       },
       orderBy: { updatedAt: "desc" },
       take: 300,
     }),
-    fetchWebrisOrganizations()
+    (cached ? getWebrisOrganizations() : fetchWebrisOrganizations())
       .then((orgs) => ({ orgs, error: null as string | null }))
       .catch((e: unknown) => ({ orgs: [], error: e instanceof Error ? e.message : "WEBRIS顧客を取得できませんでした" })),
   ]);

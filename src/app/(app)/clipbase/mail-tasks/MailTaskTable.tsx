@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useDeferredValue, useMemo, useOptimistic, useState, useTransition } from "react";
 import {
   CLIPBASE_MAIL_FIELDS,
   CLIPBASE_MAIL_STATUSES,
@@ -15,43 +15,54 @@ const inputClass =
   "w-full border border-[var(--line)] rounded-xl px-3 py-1.5 text-sm bg-[var(--surface)] text-[var(--text)] placeholder:text-[var(--text-dim)]";
 const textButton = "text-xs font-medium rounded-lg px-2 py-1 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]";
 
-type Patch = { id: string; status: ClipbaseMailStatus };
+type Change = { id: string; remove: true } | { id: string; remove?: false; patch: Partial<ClipbaseMailTaskRow> };
+
+/** 一度に描く行数。超える分は「さらに表示」で足す（絞り込み・検索は常に全件が対象）。 */
+const ROWS_PER_STEP = 100;
 
 /** 絞り込みと検索はブラウザ内で行い、押すたびにサーバーへ問い合わせない。 */
 export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] }) {
-  const [rows, applyStatus] = useOptimistic(tasks, (current, patch: Patch) =>
-    current.map((t) => (t.id === patch.id ? { ...t, status: patch.status } : t)),
+  const [rows, applyChange] = useOptimistic(tasks, (current, change: Change) =>
+    change.remove
+      ? current.filter((t) => t.id !== change.id)
+      : current.map((t) => (t.id === change.id ? { ...t, ...change.patch } : t)),
   );
   const [pending, startTransition] = useTransition();
   const [filter, setFilter] = useState<ClipbaseMailStatus | null>(null);
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState(ROWS_PER_STEP);
 
-  const run = (action: () => Promise<ActionResult>, opts: { optimistic?: Patch; onSuccess?: () => void } = {}) => {
+  const run = (action: () => Promise<ActionResult>, change: Change, onSuccess?: () => void) => {
     startTransition(async () => {
-      if (opts.optimistic) applyStatus(opts.optimistic);
+      applyChange(change);
       const result = await action().catch((): ActionResult => ({
         ok: false,
         error: "保存できませんでした。通信状況を確認して、もう一度お試しください。",
       }));
       startTransition(() => {
         setError(result.ok ? null : result.error);
-        if (result.ok) opts.onSuccess?.();
+        if (result.ok) onSuccess?.();
       });
     });
   };
 
   const changeStatus = (id: string, status: ClipbaseMailStatus) => {
-    run(() => setMailTaskStatus(id, status), { optimistic: { id, status } });
+    run(() => setMailTaskStatus(id, status), { id, patch: { status } });
   };
 
-  const needle = search.trim().toLowerCase();
-  const visible = rows.filter(
-    (t) =>
-      (filter === null || t.status === filter) &&
-      (!needle || CLIPBASE_MAIL_FIELDS.some((f) => t[f.name]?.toLowerCase().includes(needle))),
+  const needle = useDeferredValue(search.trim().toLowerCase());
+  const matched = useMemo(
+    () =>
+      rows.filter(
+        (t) =>
+          (filter === null || t.status === filter) &&
+          (!needle || CLIPBASE_MAIL_FIELDS.some((f) => t[f.name]?.toLowerCase().includes(needle))),
+      ),
+    [rows, filter, needle],
   );
+  const visible = matched.slice(0, limit);
   const count = (status: ClipbaseMailStatus) => rows.filter((t) => t.status === status).length;
 
   const pills: { value: ClipbaseMailStatus | null; label: string; count: number }[] = [
@@ -68,7 +79,10 @@ export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] 
               key={p.value ?? "all"}
               type="button"
               aria-pressed={filter === p.value}
-              onClick={() => setFilter(p.value)}
+              onClick={() => {
+                setFilter(p.value);
+                setLimit(ROWS_PER_STEP);
+              }}
               className={`text-xs px-3 py-1.5 rounded-full font-medium ${
                 filter === p.value
                   ? "bg-[var(--text)] text-white"
@@ -169,7 +183,14 @@ export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] 
                         onSubmit={(e) => {
                           e.preventDefault();
                           const data = new FormData(e.currentTarget);
-                          run(() => updateMailTask(t.id, data), { onSuccess: () => setEditingId(null) });
+                          const value = (name: string) => String(data.get(name) ?? "").trim();
+                          const patch = {
+                            companyName: value("companyName") || t.companyName,
+                            channelName: value("channelName") || null,
+                            email: value("email").toLowerCase() || null,
+                            contactFormUrl: value("contactFormUrl") || null,
+                          };
+                          run(() => updateMailTask(t.id, data), { id: t.id, patch }, () => setEditingId(null));
                         }}
                       >
                         <button type="submit" disabled={pending} className={`${textButton} text-[var(--accent)]`}>
@@ -195,7 +216,7 @@ export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] 
                           type="button"
                           disabled={pending}
                           onClick={() => {
-                            if (confirm(`「${t.companyName}」を削除しますか？元に戻せません。`)) run(() => deleteMailTask(t.id));
+                            if (confirm(`「${t.companyName}」を削除しますか？元に戻せません。`)) run(() => deleteMailTask(t.id), { id: t.id, remove: true });
                           }}
                           className={`${textButton} hover:text-[var(--danger)]`}
                         >
@@ -217,6 +238,16 @@ export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] 
           </tbody>
         </table>
       </div>
+
+      {matched.length > limit && (
+        <button
+          type="button"
+          onClick={() => setLimit((n) => n + ROWS_PER_STEP)}
+          className="mx-auto block rounded-xl px-4 py-2 text-sm font-medium bg-[var(--surface-2)] hover:bg-[var(--line)] text-[var(--text)]"
+        >
+          さらに表示（残り{matched.length - limit}件）
+        </button>
+      )}
     </section>
   );
 }

@@ -54,6 +54,7 @@ export default function Avatar({
         alt={label || "アカウント"}
         width={size}
         height={size}
+        decoding="async"
         onError={() => setFailed((n) => n + 1)}
         className="shrink-0 rounded-full object-cover bg-[var(--surface-2)] border border-[var(--line)]"
         style={{ width: size, height: size }}

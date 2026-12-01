@@ -1,5 +1,6 @@
+import Form from "next/form";
 import { AutoRefresh } from "./AutoRefresh";
-import { DashLink } from "./LoadingBar";
+import { DashLink } from "@/components/LoadingBar";
 import { listAdSpend, summarizeAdSpend } from "@/lib/webrisAnalytics/adsService";
 import { getAiSummary } from "@/lib/webrisAnalytics/aiSummary";
 import { fmtDateTime } from "@/lib/webrisAnalytics/format";
@@ -142,11 +143,12 @@ export default async function WebrisDashboardPage({ searchParams }: { searchPara
             </DashLink>
           ))}
         </nav>
-        <form action="/webris/dashboard" className="flex flex-wrap items-center gap-1.5 text-xs">
+        <Form action="/webris/dashboard" className="flex flex-wrap items-center gap-1.5 text-xs">
           <input type="hidden" name="range" value="custom" />
           <input type="hidden" name="compare" value={range.compareMode} />
           {tab !== "overview" && <input type="hidden" name="tab" value={tab} />}
           <input
+            key={`from-${range.current.start}`}
             type="date"
             name="from"
             defaultValue={range.current.start}
@@ -155,6 +157,7 @@ export default async function WebrisDashboardPage({ searchParams }: { searchPara
           />
           <span className="text-[var(--text-dim)]">〜</span>
           <input
+            key={`to-${range.current.end}`}
             type="date"
             name="to"
             defaultValue={range.current.end}
@@ -169,7 +172,7 @@ export default async function WebrisDashboardPage({ searchParams }: { searchPara
           >
             カスタム
           </button>
-        </form>
+        </Form>
         <nav className="flex gap-1 md:ml-auto" aria-label="比較">
           {COMPARE_MODES.map((m) => (
             <DashLink

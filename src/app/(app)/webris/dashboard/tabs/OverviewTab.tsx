@@ -1,4 +1,4 @@
-import { DashLink } from "../LoadingBar";
+import { DashLink } from "@/components/LoadingBar";
 import type { AiSummary } from "@/lib/webrisAnalytics/aiSummary";
 import { fmtDateTime, fmtInt, fmtJpy, fmtPct } from "@/lib/webrisAnalytics/format";
 import {

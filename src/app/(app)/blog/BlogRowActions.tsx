@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import HoverLink from "@/components/HoverLink";
 import { deleteBlogPostAction, setBlogStatusAction, type BlogFormState } from "./actions";
 import type { BlogPostSummary } from "@/lib/webrisBlog";
 
@@ -20,12 +21,12 @@ export default function BlogRowActions({ post }: { post: BlogPostSummary }) {
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex items-center gap-1.5">
-        <a
+        <HoverLink
           href={`/blog/${post.id}`}
           className="text-[11px] font-semibold rounded-lg px-2.5 py-1 bg-[var(--accent)] text-white hover:bg-[var(--accent-strong)]"
         >
           編集
-        </a>
+        </HoverLink>
 
         <form action={toggle}>
           <input type="hidden" name="id" value={post.id} />

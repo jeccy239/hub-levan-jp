@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import { AD_CHANNELS } from "@/lib/webrisAnalytics/adChannels";
-import { LoadingSignal } from "./LoadingBar";
+import SubmitButton from "@/components/SubmitButton";
+import { LoadingSignal } from "@/components/LoadingBar";
 import { addAdSpend, deleteAdSpend, generateSummary, refreshDashboard, type ActionState } from "./actions";
 
 export type RangeParams = { range: string; compare: string; from?: string; to?: string };
@@ -124,9 +125,7 @@ export function DeleteAdSpendButton({ id }: { id: string }) {
       }}
     >
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className="text-xs text-[var(--text-dim)] hover:text-[var(--danger)]">
-        削除
-      </button>
+      <SubmitButton className="text-xs text-[var(--text-dim)] hover:text-[var(--danger)]">削除</SubmitButton>
     </form>
   );
 }

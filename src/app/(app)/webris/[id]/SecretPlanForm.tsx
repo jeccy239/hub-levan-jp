@@ -1,5 +1,6 @@
 "use client";
 
+import SubmitButton from "@/components/SubmitButton";
 import { changePlanAction } from "../actions";
 
 // テスト用の「シークレットプラン」。顧客側の画面からは選べず、LEVAN HUBの
@@ -25,8 +26,7 @@ export default function SecretPlanForm({
     >
       <input type="hidden" name="orgId" value={orgId} />
       <input type="hidden" name="planCode" value={isSecret ? "free" : SECRET_PLAN_CODE} />
-      <button
-        type="submit"
+      <SubmitButton
         className={
           isSecret
             ? "text-sm border border-[var(--line)] hover:bg-[var(--surface-2)] text-[var(--text)] rounded-xl px-4 py-2 font-medium"
@@ -34,7 +34,7 @@ export default function SecretPlanForm({
         }
       >
         {isSecret ? "通常プラン（Free）に戻す" : "シークレットプランに変更"}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

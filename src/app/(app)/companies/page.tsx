@@ -1,4 +1,8 @@
-import Link from "next/link";
+import Form from "next/form";
+import HoverLink from "@/components/HoverLink";
+import Pager, { PAGE_SIZE, parsePage } from "@/components/Pager";
+import SubmitButton from "@/components/SubmitButton";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createCompany } from "./actions";
 
@@ -10,27 +14,42 @@ const inputClass =
 export default async function CompaniesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, page: pageParam } = await searchParams;
   const query = (q ?? "").trim();
+  const page = parsePage(pageParam);
 
-  const [companies, statuses, leadSources] = await Promise.all([
+  const where: Prisma.CompanyWhereInput | undefined = query
+    ? {
+        OR: [
+          { name: { contains: query, mode: "insensitive" } },
+          { nameKana: { contains: query, mode: "insensitive" } },
+          { industry: { contains: query, mode: "insensitive" } },
+          { contacts: { some: { name: { contains: query, mode: "insensitive" } } } },
+          { contacts: { some: { email: { contains: query, mode: "insensitive" } } } },
+        ],
+      }
+    : undefined;
+
+  const [companies, total, statuses, leadSources] = await Promise.all([
     prisma.company.findMany({
-      where: query
-        ? {
-            OR: [
-              { name: { contains: query, mode: "insensitive" } },
-              { nameKana: { contains: query, mode: "insensitive" } },
-              { industry: { contains: query, mode: "insensitive" } },
-              { contacts: { some: { name: { contains: query, mode: "insensitive" } } } },
-              { contacts: { some: { email: { contains: query, mode: "insensitive" } } } },
-            ],
-          }
-        : undefined,
-      include: { status: true, leadSource: true, _count: { select: { contacts: true } } },
-      orderBy: { updatedAt: "desc" },
+      where,
+      select: {
+        id: true,
+        name: true,
+        website: true,
+        industry: true,
+        lastContactAt: true,
+        status: { select: { name: true } },
+        leadSource: { select: { name: true } },
+        _count: { select: { contacts: true } },
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
     }),
+    prisma.company.count({ where }),
     prisma.companyStatus.findMany({ orderBy: { order: "asc" } }),
     prisma.leadSource.findMany({ orderBy: { order: "asc" } }),
   ]);
@@ -42,8 +61,9 @@ export default async function CompaniesPage({
         <p className="text-[var(--text-dim)] mt-1">会社単位で顧客情報・担当者・ステータスを管理します。</p>
       </div>
 
-      <form method="get" className="flex gap-3">
+      <Form action="/companies" className="flex gap-3">
         <input
+          key={query}
           name="q"
           defaultValue={query}
           placeholder="会社名・担当者名・メール・業種で検索"
@@ -52,7 +72,7 @@ export default async function CompaniesPage({
         <button type="submit" className="text-sm bg-[var(--surface-2)] hover:bg-[var(--line)] rounded-xl px-4 py-2 font-medium text-[var(--text)]">
           検索
         </button>
-      </form>
+      </Form>
 
       <details className="border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-sm p-5">
         <summary className="text-sm font-medium text-[var(--text)] cursor-pointer">新規顧客を登録</summary>
@@ -77,9 +97,9 @@ export default async function CompaniesPage({
               </option>
             ))}
           </select>
-          <button type="submit" className="sm:col-span-4 justify-self-start bg-[var(--accent)] hover:bg-[var(--accent-strong)] text-white rounded-xl px-5 py-2.5 text-sm font-medium shadow-sm">
+          <SubmitButton className="sm:col-span-4 justify-self-start bg-[var(--accent)] hover:bg-[var(--accent-strong)] text-white rounded-xl px-5 py-2.5 text-sm font-medium shadow-sm">
             登録
-          </button>
+          </SubmitButton>
         </form>
       </details>
 
@@ -99,9 +119,9 @@ export default async function CompaniesPage({
             {companies.map((c) => (
               <tr key={c.id} className="border-b border-[var(--line)] last:border-0 hover:bg-[var(--surface-2)] transition-colors">
                 <td className="px-4 py-3">
-                  <Link href={`/companies/${c.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
+                  <HoverLink href={`/companies/${c.id}`} className="font-medium text-[var(--text)] hover:text-[var(--accent)]">
                     {c.name}
-                  </Link>
+                  </HoverLink>
                   {c.website && <div className="text-xs text-[var(--text-dim)]">{c.website}</div>}
                 </td>
                 <td className="px-4 py-3 text-[var(--text-dim)]">{c.industry ?? "—"}</td>
@@ -131,6 +151,12 @@ export default async function CompaniesPage({
           </tbody>
         </table>
       </div>
+
+      <Pager
+        page={page}
+        total={total}
+        hrefFor={(n) => `/companies?${new URLSearchParams({ ...(query ? { q: query } : {}), page: String(n) })}`}
+      />
     </div>
   );
 }

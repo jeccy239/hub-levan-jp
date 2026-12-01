@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import {
   fetchWebrisOrganizations,
@@ -52,6 +53,12 @@ export default async function WebrisCustomerDetailPage({
   let paymentMethod = null;
   let error: string | null = null;
 
+  // 紐付け先はIDだけで引けるので、WEBRISの応答を待たずに取り始める
+  const linkedCompanyPromise = prisma.company
+    .findFirst({ where: { webrisOrganizationId: id }, select: { id: true, name: true } })
+    .then((company) => ({ company }))
+    .catch((e: unknown) => ({ company: null, failure: e }));
+
   try {
     const orgs = await fetchWebrisOrganizations();
     org = orgs.find((o) => o.id === id);
@@ -83,10 +90,9 @@ export default async function WebrisCustomerDetailPage({
 
   const isManager = org.accountType === "manager";
 
-  const linkedCompany = await prisma.company.findFirst({
-    where: { webrisOrganizationId: org.id },
-    select: { id: true, name: true },
-  });
+  const linked = await linkedCompanyPromise;
+  if ("failure" in linked) throw linked.failure;
+  const linkedCompany = linked.company;
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10 space-y-8">
@@ -249,9 +255,9 @@ export default async function WebrisCustomerDetailPage({
                     </option>
                   ))}
                 </select>
-                <button type="submit" className={primaryButton}>
+                <SubmitButton className={primaryButton}>
                   プランを変更
-                </button>
+                </SubmitButton>
               </form>
 
               <div className="border-t border-[var(--line)] pt-4">

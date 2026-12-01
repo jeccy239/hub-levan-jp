@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useActionState, useMemo, useRef, useState, useTransition } from "react";
+import { useActionState, useDeferredValue, useMemo, useRef, useState, useTransition } from "react";
 import {
   createBlogPostAction,
   updateBlogPostAction,
@@ -117,10 +117,14 @@ export default function BlogForm({ post }: { post?: BlogPost }) {
     setLostHtml(lost);
   }
 
+  // SEOチェックは本文全体を走査するので、入力を優先して手が空いたときに計算する
+  const checkBody = useDeferredValue(body);
   const checks = useMemo(
-    () => buildChecks({ title, slug, metaTitle, metaDescription, excerpt, coverImageUrl: cover, body }),
-    [title, slug, metaTitle, metaDescription, excerpt, cover, body],
+    () => buildChecks({ title, slug, metaTitle, metaDescription, excerpt, coverImageUrl: cover, body: checkBody }),
+    [title, slug, metaTitle, metaDescription, excerpt, cover, checkBody],
   );
+
+  const checklist = useMemo(() => <SeoChecklist checks={checks} />, [checks]);
 
   function onPickCover(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -186,7 +190,7 @@ export default function BlogForm({ post }: { post?: BlogPost }) {
 
       {/* 右: SEO + メタ + 公開 */}
       <div className="lg:sticky lg:top-6 space-y-4">
-        <SeoChecklist checks={checks} />
+        {checklist}
 
         <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-sm p-5 space-y-4">
           <label className="block">

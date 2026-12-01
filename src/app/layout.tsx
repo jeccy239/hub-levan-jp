@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TopLoadingBar } from "@/components/LoadingBar";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,7 +20,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className="h-full antialiased">
-      <body className="h-full">{children}</body>
+      <body className="h-full">
+        <TopLoadingBar />
+        {children}
+      </body>
     </html>
   );
 }

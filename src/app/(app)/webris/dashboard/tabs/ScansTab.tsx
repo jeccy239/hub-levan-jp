@@ -1,5 +1,5 @@
 import { AutoRefresh } from "../AutoRefresh";
-import { DashLink } from "../LoadingBar";
+import { DashLink } from "@/components/LoadingBar";
 import { DASH, fmtDateTime, fmtInt, fmtPct } from "@/lib/webrisAnalytics/format";
 import { sectionData } from "@/lib/webrisAnalytics/metrics";
 import { getPublicScans, type PublicScanItem } from "@/lib/webrisAnalytics/publicScans";

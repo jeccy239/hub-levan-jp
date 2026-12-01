@@ -10,9 +10,11 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export default async function ComposePage() {
-  const senderName = await getSenderName();
-  const { recipients, unreachableCount, webrisError } = await collectRecipients();
-  const thanks = await getThanksEmailConfig();
+  const [senderName, { recipients, unreachableCount, webrisError }, thanks] = await Promise.all([
+    getSenderName(),
+    collectRecipients({ cached: true }),
+    getThanksEmailConfig(),
+  ]);
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10 space-y-6">

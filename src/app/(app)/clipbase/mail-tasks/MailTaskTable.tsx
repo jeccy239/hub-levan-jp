@@ -2,6 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import {
+  CLIPBASE_MAIL_FIELDS,
   CLIPBASE_MAIL_STATUSES,
   CLIPBASE_MAIL_STATUS_LABEL,
   CLIPBASE_MAIL_STATUS_STYLE,
@@ -49,7 +50,7 @@ export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] 
   const visible = rows.filter(
     (t) =>
       (filter === null || t.status === filter) &&
-      (!needle || t.companyName.toLowerCase().includes(needle) || t.email.includes(needle)),
+      (!needle || CLIPBASE_MAIL_FIELDS.some((f) => t[f.name]?.toLowerCase().includes(needle))),
   );
   const count = (status: ClipbaseMailStatus) => rows.filter((t) => t.status === status).length;
 
@@ -82,9 +83,9 @@ export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] 
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="企業名・メールで検索"
-          aria-label="企業名・メールで検索"
-          className={`${inputClass} sm:max-w-60`}
+          placeholder="企業名・チャンネル名などで検索"
+          aria-label="企業名・チャンネル名などで検索"
+          className={`${inputClass} sm:max-w-64`}
         />
       </div>
 
@@ -95,11 +96,14 @@ export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] 
       )}
 
       <div className="overflow-x-auto border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-sm">
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="w-full min-w-[980px] text-sm">
           <thead>
             <tr className="text-left text-xs font-medium tracking-wide text-[var(--text-dim)] border-b border-[var(--line)]">
-              <th className="px-4 py-3">企業名</th>
-              <th className="px-4 py-3">メールアドレス</th>
+              {CLIPBASE_MAIL_FIELDS.map((f) => (
+                <th key={f.name} className="px-4 py-3 whitespace-nowrap">
+                  {f.label}
+                </th>
+              ))}
               <th className="px-4 py-3">進捗</th>
               <th className="px-4 py-3">登録日</th>
               <th className="px-4 py-3" aria-label="操作" />
@@ -111,20 +115,37 @@ export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] 
               const formId = `edit-${t.id}`;
               return (
                 <tr key={t.id} className="border-b border-[var(--line)] last:border-0 hover:bg-[var(--surface-2)] transition-colors">
-                  <td className="px-4 py-3 font-medium text-[var(--text)]">
-                    {editing ? (
-                      <input form={formId} name="companyName" defaultValue={t.companyName} required maxLength={100} aria-label="企業名" className={inputClass} />
-                    ) : (
-                      t.companyName
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-[var(--text-dim)]">
-                    {editing ? (
-                      <input form={formId} name="email" type="email" defaultValue={t.email} required maxLength={254} aria-label="メールアドレス" className={inputClass} />
-                    ) : (
-                      t.email
-                    )}
-                  </td>
+                  {CLIPBASE_MAIL_FIELDS.map((f) => (
+                    <td
+                      key={f.name}
+                      className={`px-4 py-3 ${f.name === "companyName" ? "font-medium text-[var(--text)]" : "text-[var(--text-dim)]"}`}
+                    >
+                      {editing ? (
+                        <input
+                          form={formId}
+                          name={f.name}
+                          type={f.type}
+                          defaultValue={t[f.name] ?? ""}
+                          required={f.required}
+                          maxLength={f.maxLength}
+                          aria-label={f.label}
+                          className={inputClass}
+                        />
+                      ) : f.name === "contactFormUrl" && t.contactFormUrl ? (
+                        <a
+                          href={t.contactFormUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={t.contactFormUrl}
+                          className="block max-w-52 truncate text-[var(--accent)] hover:underline"
+                        >
+                          {t.contactFormUrl.replace(/^https?:\/\//, "")}
+                        </a>
+                      ) : (
+                        (t[f.name] ?? "—")
+                      )}
+                    </td>
+                  ))}
                   <td className="px-4 py-3">
                     <select
                       value={t.status}
@@ -188,7 +209,7 @@ export default function MailTaskTable({ tasks }: { tasks: ClipbaseMailTaskRow[] 
             })}
             {visible.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-[var(--text-dim)]">
+                <td colSpan={7} className="px-4 py-8 text-center text-[var(--text-dim)]">
                   {rows.length === 0 ? "まだ登録がありません。上のフォームから企業を登録してください。" : "条件に一致する企業がありません。"}
                 </td>
               </tr>

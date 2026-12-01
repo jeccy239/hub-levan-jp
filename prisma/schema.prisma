@@ -676,10 +676,13 @@ enum ClipbaseMailStatus {
 }
 
 model ClipbaseMailTask {
-  id          String             @id @default(cuid())
-  companyName String
-  email       String             @unique // 小文字で保存。二重送信を防ぐため重複不可
-  status      ClipbaseMailStatus @default(UNSENT)
+  id             String             @id @default(cuid())
+  companyName    String
+  channelName    String?
+  // メールアドレスと問い合わせフォームは、どちらか一方があればよい（actions.ts で検証）
+  email          String?            @unique // 小文字で保存。二重送信を防ぐため重複不可
+  contactFormUrl String?
+  status         ClipbaseMailStatus @default(UNSENT)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

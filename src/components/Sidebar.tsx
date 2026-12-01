@@ -15,28 +15,23 @@ type NavGroup = {
   children: NavLink[];
 };
 
-const NAV_LINKS: NavLink[] = [
-  { href: "/", label: "ダッシュボード" },
-  { href: "/companies", label: "顧客管理" },
-  { href: "/leads", label: "リード管理" },
-  { href: "/projects", label: "案件管理" },
-  { href: "/tasks", label: "タスク" },
-];
-
 const NAV_GROUPS: NavGroup[] = [
   {
     key: "clipbase",
     label: "クリップベース",
-    logo: { src: "/clipbaselogo.png", width: 88, height: 15 },
+    logo: { src: "/clipbaselogo.png", width: 64, height: 11 },
     children: [{ href: "/clipbase/mail-tasks", label: "メールタスク" }],
   },
   {
     key: "webris",
     label: "WEBRIS",
-    logo: { src: "/webrislogo.png", width: 71, height: 15 },
+    logo: { src: "/webrislogo.png", width: 52, height: 11 },
     children: [
       { href: "/webris/dashboard", label: "ダッシュボード" },
       { href: "/webris", label: "顧客一覧" },
+      { href: "/companies", label: "顧客管理" },
+      { href: "/leads", label: "リード管理" },
+      { href: "/projects", label: "案件管理" },
       { href: "/sales-ai", label: "WEBRIS メール管理" },
       { href: "/blog", label: "ブログ" },
       { href: "/webris/claude-usage", label: "Claude Console API" },
@@ -45,7 +40,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     key: "simulator-studio",
     label: "シミュレータースタジオ",
-    logo: { src: "/simulatorstudiologo.png", width: 97, height: 12 },
+    logo: { src: "/simulatorstudiologo.png", width: 73, height: 9 },
     children: [
       { href: "/simulator-studio", label: "契約店舗一覧" },
       { href: "/simulator-studio/demos", label: "デモページ管理" },
@@ -131,14 +126,7 @@ export default function Sidebar({ footer }: { footer: React.ReactNode }) {
           </Link>
         </div>
         <nav className="flex-1 min-h-0 overflow-y-auto px-3 pb-4 space-y-0.5">
-          {NAV_LINKS.map((item) => (
-            <NavItemLink
-              key={item.href}
-              {...item}
-              isActive={pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"))}
-            />
-          ))}
-          <div className="pt-3 space-y-1">
+          <div className="space-y-1">
             {NAV_GROUPS.map((group) => {
               const activeChild = activeChildHref(pathname, group.children);
               const isOpen = toggled[group.key] ?? activeChild !== null;

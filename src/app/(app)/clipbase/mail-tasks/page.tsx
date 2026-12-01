@@ -20,7 +20,9 @@ export default async function ClipbaseMailTasksPage() {
         tasks={tasks.map((t) => ({
           id: t.id,
           companyName: t.companyName,
+          channelName: t.channelName,
           email: t.email,
+          contactFormUrl: t.contactFormUrl,
           status: t.status,
           createdOn: t.createdAt.toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" }),
         }))}

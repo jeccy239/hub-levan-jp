@@ -1,36 +1,51 @@
 "use client";
 
 import { useActionState } from "react";
+import { CLIPBASE_MAIL_FIELDS } from "@/lib/clipbase";
 import { createMailTask, type ActionResult } from "./actions";
 
 const inputClass =
   "w-full border border-[var(--line)] rounded-xl px-3.5 py-2.5 text-sm bg-[var(--surface)] text-[var(--text)] placeholder:text-[var(--text-dim)]";
 
-type FormState = { result: ActionResult | null; companyName: string; email: string };
+type FormState = { result: ActionResult | null; values: Record<string, string> };
 
 export default function CreateMailTaskForm() {
   // 入力エラー時に入力内容が消えないよう、直前の値を defaultValue に戻す
   const [state, action, pending] = useActionState(
     async (prev: FormState, formData: FormData): Promise<FormState> => {
       const result = await createMailTask(prev.result, formData);
-      return result.ok
-        ? { result, companyName: "", email: "" }
-        : { result, companyName: String(formData.get("companyName") ?? ""), email: String(formData.get("email") ?? "") };
+      return {
+        result,
+        values: result.ok
+          ? {}
+          : Object.fromEntries(CLIPBASE_MAIL_FIELDS.map((f) => [f.name, String(formData.get(f.name) ?? "")])),
+      };
     },
-    { result: null, companyName: "", email: "" },
+    { result: null, values: {} },
   );
 
   return (
-    <form action={action} className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl p-5 shadow-sm space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 sm:items-end">
-        <label className="space-y-1.5">
-          <span className="block text-xs text-[var(--text-dim)]">企業名</span>
-          <input name="companyName" required maxLength={100} defaultValue={state.companyName} placeholder="株式会社〇〇" className={inputClass} />
-        </label>
-        <label className="space-y-1.5">
-          <span className="block text-xs text-[var(--text-dim)]">メールアドレス</span>
-          <input name="email" type="email" required maxLength={254} defaultValue={state.email} placeholder="info@example.com" className={inputClass} />
-        </label>
+    <form action={action} className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-4">
+        {CLIPBASE_MAIL_FIELDS.map((f) => (
+          <label key={f.name} className="space-y-1.5">
+            <span className="block text-xs text-[var(--text-dim)]">
+              {f.label}
+              {f.required && "（必須）"}
+            </span>
+            <input
+              name={f.name}
+              type={f.type}
+              required={f.required}
+              maxLength={f.maxLength}
+              defaultValue={state.values[f.name] ?? ""}
+              placeholder={f.placeholder}
+              className={inputClass}
+            />
+          </label>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={pending}
@@ -38,6 +53,7 @@ export default function CreateMailTaskForm() {
         >
           {pending ? "登録中…" : "登録"}
         </button>
+        <span className="text-xs text-[var(--text-dim)]">メールアドレスか問い合わせフォームのどちらかは入力してください。</span>
       </div>
       {state.result && (
         <p role="status" className={`text-sm ${state.result.ok ? "text-[var(--accent-strong)]" : "text-[var(--danger)]"}`}>

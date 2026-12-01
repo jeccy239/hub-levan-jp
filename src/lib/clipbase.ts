@@ -11,6 +11,14 @@ export const CLIPBASE_MAIL_STATUS_LABEL: Record<ClipbaseMailStatus, string> = {
   WON: "成約",
 };
 
+/** 登録フォームと一覧の編集で共通の入力項目（表示順） */
+export const CLIPBASE_MAIL_FIELDS = [
+  { name: "companyName", label: "企業名", type: "text", maxLength: 100, required: true, placeholder: "株式会社〇〇" },
+  { name: "channelName", label: "チャンネル名", type: "text", maxLength: 100, required: false, placeholder: "〇〇チャンネル" },
+  { name: "email", label: "メールアドレス", type: "email", maxLength: 254, required: false, placeholder: "info@example.com" },
+  { name: "contactFormUrl", label: "問い合わせフォーム", type: "url", maxLength: 2000, required: false, placeholder: "https://example.com/contact" },
+] as const;
+
 export const CLIPBASE_MAIL_STATUS_STYLE: Record<ClipbaseMailStatus, string> = {
   UNSENT: "bg-[var(--gold-tint)] text-[var(--gold)]",
   SENT: "bg-[var(--accent-tint)] text-[var(--accent-strong)]",
@@ -21,7 +29,9 @@ export const CLIPBASE_MAIL_STATUS_STYLE: Record<ClipbaseMailStatus, string> = {
 export type ClipbaseMailTaskRow = {
   id: string;
   companyName: string;
-  email: string;
+  channelName: string | null;
+  email: string | null;
+  contactFormUrl: string | null;
   status: ClipbaseMailStatus;
   createdOn: string; // 表示用の日付（JST）
 };

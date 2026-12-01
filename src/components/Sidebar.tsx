@@ -27,13 +27,13 @@ const NAV_GROUPS: NavGroup[] = [
   {
     key: "clipbase",
     label: "クリップベース",
-    logo: { src: "/clipbaselogo.png", width: 140, height: 24 },
+    logo: { src: "/clipbaselogo.png", width: 88, height: 15 },
     children: [{ href: "/clipbase/mail-tasks", label: "メールタスク" }],
   },
   {
     key: "webris",
     label: "WEBRIS",
-    logo: { src: "/webrislogo.png", width: 119, height: 25 },
+    logo: { src: "/webrislogo.png", width: 71, height: 15 },
     children: [
       { href: "/webris/dashboard", label: "ダッシュボード" },
       { href: "/webris", label: "顧客一覧" },
@@ -45,7 +45,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     key: "simulator-studio",
     label: "シミュレータースタジオ",
-    logo: { src: "/simulatorstudiologo.png", width: 154, height: 19 },
+    logo: { src: "/simulatorstudiologo.png", width: 97, height: 12 },
     children: [
       { href: "/simulator-studio", label: "契約店舗一覧" },
       { href: "/simulator-studio/demos", label: "デモページ管理" },
@@ -150,20 +150,18 @@ export default function Sidebar({ footer }: { footer: React.ReactNode }) {
                     onClick={() => setToggled((t) => ({ ...t, [group.key]: !isOpen }))}
                     aria-expanded={isOpen}
                     aria-controls={panelId}
-                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 hover:bg-[var(--surface)]/60"
+                    className="block w-full rounded-xl px-3 py-2 text-left hover:bg-[var(--surface)]/60"
                   >
-                    <Image
-                      src={group.logo.src}
-                      alt={group.label}
-                      width={group.logo.width}
-                      height={group.logo.height}
-                      loading="eager"
-                    />
-                    <span
-                      aria-hidden
-                      className={`text-[10px] text-[var(--text-dim)] transition-transform ${isOpen ? "rotate-180" : ""}`}
-                    >
-                      ▼
+                    <span className="block text-xs font-medium text-[var(--text-dim)]">{group.label}</span>
+                    <span className="mt-1.5 flex items-center justify-between gap-2">
+                      {/* 名前は上の文字で伝わるため、ロゴの alt は空にする */}
+                      <Image src={group.logo.src} alt="" width={group.logo.width} height={group.logo.height} loading="eager" />
+                      <span
+                        aria-hidden
+                        className={`text-[10px] text-[var(--text-dim)] transition-transform ${isOpen ? "rotate-180" : ""}`}
+                      >
+                        ▼
+                      </span>
                     </span>
                   </button>
                   <div id={panelId} hidden={!isOpen} className="pl-2 pt-0.5 pb-1 space-y-0.5">

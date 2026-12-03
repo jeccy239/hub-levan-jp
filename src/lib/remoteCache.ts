@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 
 /**
- * 外部サービス（WEBRIS・シミュレータースタジオ等）の読み取りAPIの結果を
+ * 外部サービス（WEBRIS・シミュレータースタジオ・クリップベース等）の読み取りAPIの結果を
  * 短時間だけ使い回す。メニューを押すたびに外部APIの応答を待たないようにし、
  * 相手側のサーバーにかかる負荷も減らすためのもの。
  *
@@ -19,6 +19,7 @@ export const REMOTE_TAG = {
   webris: "remote:webris",
   webrisBlog: "remote:webris-blog",
   simulatorStudio: "remote:simulator-studio",
+  clipbase: "remote:clipbase",
   anthropicCost: "remote:anthropic-cost",
   fxRate: "remote:fx-rate",
 } as const;

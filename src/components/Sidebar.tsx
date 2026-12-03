@@ -20,7 +20,10 @@ const NAV_GROUPS: NavGroup[] = [
     key: "clipbase",
     label: "クリップベース",
     logo: { src: "/clipbaselogo.png", width: 64, height: 11 },
-    children: [{ href: "/clipbase/mail-tasks", label: "メールタスク" }],
+    children: [
+      { href: "/clipbase/customers", label: "顧客管理" },
+      { href: "/clipbase/mail-tasks", label: "メールタスク" },
+    ],
   },
   {
     key: "webris",

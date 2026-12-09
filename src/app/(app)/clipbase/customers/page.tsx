@@ -69,7 +69,7 @@ export default async function ClipbaseCustomersPage({
     <div className="max-w-6xl mx-auto px-6 py-10 space-y-8">
       <div>
         <h1 className="text-[28px] font-semibold tracking-tight text-[var(--text)]">クリップベース 顧客管理</h1>
-        <p className="text-[var(--text-dim)] mt-1">clipbase.levan.jp に登録している編集者と編集依頼者を確認します。</p>
+        <p className="text-[var(--text-dim)] mt-1">clipbase.levan.jp に登録している編集者（クリエイター）と依頼者（クライアント）を確認します。</p>
       </div>
 
       {error && (
@@ -83,12 +83,12 @@ export default async function ClipbaseCustomersPage({
         <>
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className={card}>
-              <div className="text-xs text-[var(--text-dim)] mb-1">編集者</div>
+              <div className="text-xs text-[var(--text-dim)] mb-1">{CLIPBASE_ROLE_LABEL.EDITOR}</div>
               <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">{editors.length}名</div>
               <div className="text-xs text-[var(--text-dim)] mt-1">受付中 {accepting}名</div>
             </div>
             <div className={card}>
-              <div className="text-xs text-[var(--text-dim)] mb-1">編集依頼者</div>
+              <div className="text-xs text-[var(--text-dim)] mb-1">{CLIPBASE_ROLE_LABEL.CLIENT}</div>
               <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">{clients.length}名</div>
               <div className="text-xs text-[var(--text-dim)] mt-1">発注あり {ordering}名</div>
             </div>
@@ -97,7 +97,7 @@ export default async function ClipbaseCustomersPage({
               <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">{newThisMonth}名</div>
             </div>
             <div className={card}>
-              <div className="text-xs text-[var(--text-dim)] mb-1">依頼者の利用額（検収済み）</div>
+              <div className="text-xs text-[var(--text-dim)] mb-1">依頼者（クライアント）の利用額・検収済み</div>
               <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">
                 {formatYen(clients.reduce((s, u) => s + (u.client?.totalSpentJpy ?? 0), 0))}
               </div>
@@ -178,7 +178,7 @@ function EditorTable({ rows }: { rows: ClipbaseUser[] }) {
     <table className="w-full text-[11px]">
       <thead>
         <tr className="text-left text-[10px] font-medium tracking-wide text-[var(--text-dim)] border-b border-[var(--line)]">
-          <th className={th}>編集者</th>
+          <th className={th}>{CLIPBASE_ROLE_LABEL.EDITOR}</th>
           <th className={th}>ランク</th>
           <th className={th}>得意ジャンル</th>
           <th className={`${th} text-right`}>納品</th>
@@ -242,13 +242,12 @@ function ClientTable({ rows }: { rows: ClipbaseUser[] }) {
     <table className="w-full text-[11px]">
       <thead>
         <tr className="text-left text-[10px] font-medium tracking-wide text-[var(--text-dim)] border-b border-[var(--line)]">
-          <th className={th}>編集依頼者</th>
+          <th className={th}>{CLIPBASE_ROLE_LABEL.CLIENT}</th>
           <th className={th}>会社名</th>
           <th className={`${th} text-right`}>発注</th>
           <th className={`${th} text-right`}>進行中</th>
           <th className={`${th} text-right`}>検収済み</th>
           <th className={`${th} text-right`}>利用額</th>
-          <th className={th}>継続プラン</th>
           <th className={th}>最終発注</th>
           <th className={th}>登録日</th>
         </tr>
@@ -264,7 +263,6 @@ function ClientTable({ rows }: { rows: ClipbaseUser[] }) {
               <td className={`${td} text-right tabular-nums`}>{c?.activeCount ?? 0}件</td>
               <td className={`${td} text-right tabular-nums`}>{c?.acceptedCount ?? 0}件</td>
               <td className={`${td} text-right tabular-nums whitespace-nowrap`}>{formatYen(c?.totalSpentJpy ?? 0)}</td>
-              <td className={`${td} text-[var(--text-dim)]`}>{c?.activePlans.join("・") || "—"}</td>
               <td className={`${td} text-[var(--text-dim)] whitespace-nowrap`}>{fmtDate(c?.lastOrderedAt ?? null)}</td>
               <td className={`${td} text-[var(--text-dim)] whitespace-nowrap`}>{fmtDate(u.createdAt)}</td>
             </tr>

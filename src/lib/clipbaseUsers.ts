@@ -18,9 +18,8 @@ export type ClipbaseUser = {
     orderedCount: number; // 発注確定（仮払い済み）の件数
     acceptedCount: number; // 検収完了の件数
     activeCount: number; // 進行中の件数
-    totalSpentJpy: number; // 利用額（検収完了ぶん・追加修正料込み）
+    totalSpentJpy: number; // 利用額（検収完了ぶん）
     lastOrderedAt: string | null;
-    activePlans: string[]; // 契約中の継続プラン名
   } | null;
   editor: {
     headline: string;
@@ -43,8 +42,8 @@ export class ClipbaseNotConfiguredError extends Error {}
 export class ClipbaseApiError extends Error {}
 
 export const CLIPBASE_ROLE_LABEL: Record<ClipbaseRole, string> = {
-  CLIENT: "編集依頼者",
-  EDITOR: "編集者",
+  CLIENT: "依頼者（クライアント）",
+  EDITOR: "編集者（クリエイター）",
 };
 
 export const CLIPBASE_RANK_LABEL: Record<string, string> = {
@@ -96,7 +95,54 @@ export async function fetchClipbaseUsers(): Promise<ClipbaseUser[]> {
 
   const data = await response.json().catch(() => null);
   if (!Array.isArray(data)) throw new ClipbaseApiError("クリップベースからの応答形式が想定と異なります。");
-  return data as ClipbaseUser[];
+  return data.map(normalizeUser);
+}
+
+// クリップベースは別のリポジトリで開発が進んでいて、APIの項目が増減することがある
+// （継続プランの廃止で項目が消え、画面が落ちたことがある）。足りない項目は既定値で埋め、
+// 項目が欠けても画面全体がエラーにならないようにする。
+type Raw = Record<string, unknown>;
+const obj = (v: unknown): Raw | null => (v && typeof v === "object" ? (v as Raw) : null);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const strOrNull = (v: unknown) => (typeof v === "string" && v ? v : null);
+const strList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+function normalizeUser(value: unknown): ClipbaseUser {
+  const u = obj(value) ?? {};
+  const c = obj(u.client);
+  const e = obj(u.editor);
+  return {
+    id: str(u.id),
+    role: u.role === "CLIENT" ? "CLIENT" : "EDITOR",
+    name: str(u.name) || "（名前未設定）",
+    email: str(u.email),
+    companyName: strOrNull(u.companyName),
+    createdAt: str(u.createdAt) || new Date(0).toISOString(),
+    lastLoginAt: strOrNull(u.lastLoginAt),
+    client: c && {
+      orderedCount: num(c.orderedCount),
+      acceptedCount: num(c.acceptedCount),
+      activeCount: num(c.activeCount),
+      totalSpentJpy: num(c.totalSpentJpy),
+      lastOrderedAt: strOrNull(c.lastOrderedAt),
+    },
+    editor: e && {
+      headline: str(e.headline),
+      genres: strList(e.genres),
+      rank: str(e.rank) || "BRONZE",
+      deliveredCount: num(e.deliveredCount),
+      repeatCount: num(e.repeatCount),
+      onTimeRate: typeof e.onTimeRate === "number" ? e.onTimeRate : 1,
+      ratingAvg: num(e.ratingAvg),
+      ratingCount: num(e.ratingCount),
+      capacity: num(e.capacity),
+      activeCount: num(e.activeCount),
+      acceptingWork: e.acceptingWork === true,
+      probation: e.probation === true,
+      totalPayoutJpy: num(e.totalPayoutJpy),
+    },
+  };
 }
 
 /** 一覧表示用（短時間キャッシュ）。詳細画面は fetchClipbaseUsers で最新を取る。 */

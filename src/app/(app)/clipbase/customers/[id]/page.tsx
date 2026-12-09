@@ -104,7 +104,7 @@ export default async function ClipbaseCustomerDetailPage({ params }: { params: P
           <Stat label="発注" value={`${u.client.orderedCount}件`} sub="仮払い済み" />
           <Stat label="進行中" value={`${u.client.activeCount}件`} />
           <Stat label="検収済み" value={`${u.client.acceptedCount}件`} />
-          <Stat label="利用額" value={formatYen(u.client.totalSpentJpy)} sub="検収完了ぶん・追加修正料込み" />
+          <Stat label="利用額" value={formatYen(u.client.totalSpentJpy)} sub="検収完了ぶん" />
         </section>
       )}
 
@@ -123,7 +123,7 @@ export default async function ClipbaseCustomerDetailPage({ params }: { params: P
 
       {u.editor && (
         <section className={card}>
-          <h2 className="font-semibold text-[var(--text)] mb-2">編集者プロフィール</h2>
+          <h2 className="font-semibold text-[var(--text)] mb-2">{CLIPBASE_ROLE_LABEL.EDITOR}のプロフィール</h2>
           <Row label="得意ジャンル">{u.editor.genres.join("・") || "—"}</Row>
           <Row label="稼働状況">
             {u.editor.activeCount}件進行中（上限 {u.editor.capacity}件）・{u.editor.acceptingWork ? "受付中" : "受付停止中"}
@@ -136,12 +136,11 @@ export default async function ClipbaseCustomerDetailPage({ params }: { params: P
         <section className={card}>
           <h2 className="font-semibold text-[var(--text)] mb-2">取引</h2>
           <Row label="最終発注">{fmtDateTime(u.client.lastOrderedAt)}</Row>
-          <Row label="継続プラン">{u.client.activePlans.join("・") || "契約なし"}</Row>
         </section>
       )}
 
       {u.role === "EDITOR" && !u.editor && (
-        <p className="text-sm text-[var(--text-dim)]">この編集者はまだプロフィールを作成していません。</p>
+        <p className="text-sm text-[var(--text-dim)]">この{CLIPBASE_ROLE_LABEL.EDITOR}はまだプロフィールを作成していません。</p>
       )}
     </div>
   );

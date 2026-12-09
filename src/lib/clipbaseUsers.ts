@@ -38,6 +38,36 @@ export type ClipbaseUser = {
   } | null;
 };
 
+/**
+ * 決済手数料の想定料率（Stripe の国内カード標準 3.6%）。クリップベースは手数料の実額を
+ * 保存していないため、利益は流通総額にこの率を掛けた概算で出す。料率が変わったらここだけ直す。
+ */
+export const CLIPBASE_PAYMENT_FEE_RATE = 0.036;
+
+/**
+ * 運営の売上と利益（検収済みの案件だけが対象）。
+ * - 流通総額 = 依頼者の支払総額の合計
+ * - 手数料売上 = 流通総額 − クリエイターへの支払（依頼者5%＋クリエイター18%）。
+ *   クリップベースの運営ダッシュボードの「運営売上」と同じ定義
+ * - 利益（概算） = 手数料売上 − 決済手数料（流通総額 × 想定料率）
+ */
+export function clipbaseEarnings(users: ClipbaseUser[]) {
+  const gmv = users.reduce((s, u) => s + (u.client?.totalSpentJpy ?? 0), 0);
+  const payouts = users.reduce((s, u) => s + (u.editor?.totalPayoutJpy ?? 0), 0);
+  const feeRevenue = gmv - payouts;
+  const paymentFees = Math.round(gmv * CLIPBASE_PAYMENT_FEE_RATE);
+  const profit = feeRevenue - paymentFees;
+  return {
+    gmv,
+    payouts,
+    feeRevenue,
+    paymentFees,
+    profit,
+    takeRate: gmv > 0 ? feeRevenue / gmv : null,
+    profitRate: gmv > 0 ? profit / gmv : null,
+  };
+}
+
 export class ClipbaseNotConfiguredError extends Error {}
 export class ClipbaseApiError extends Error {}
 

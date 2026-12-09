@@ -2,9 +2,11 @@ import Form from "next/form";
 import HoverLink from "@/components/HoverLink";
 import { formatYen } from "@/lib/labels";
 import {
+  CLIPBASE_PAYMENT_FEE_RATE,
   CLIPBASE_RANK_LABEL,
   CLIPBASE_RANK_STYLE,
   CLIPBASE_ROLE_LABEL,
+  clipbaseEarnings,
   clipbaseErrorMessage,
   getClipbaseUsers,
   type ClipbaseRole,
@@ -23,6 +25,9 @@ const pill = (active: boolean) =>
   }`;
 
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo" }) : "—");
+
+/** 割合を「22.0%」の形で出す */
+const pct = (rate: number) => `${(rate * 100).toFixed(1)}%`;
 
 /** 日本時間の「年-月」（今月の新規登録の判定用） */
 const jstMonth = (iso: string) =>
@@ -57,6 +62,7 @@ export default async function ClipbaseCustomersPage({
   const thisMonth = jstMonth(new Date().toISOString());
   const newThisMonth = users.filter((u) => jstMonth(u.createdAt) === thisMonth).length;
   const accepting = editors.filter((u) => u.editor?.acceptingWork).length;
+  const earnings = clipbaseEarnings(users);
   const ordering = clients.filter((u) => (u.client?.orderedCount ?? 0) > 0).length;
 
   const needle = search.toLowerCase();
@@ -81,7 +87,7 @@ export default async function ClipbaseCustomersPage({
 
       {!error && (
         <>
-          <section className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <section className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <div className={card}>
               <div className="text-xs text-[var(--text-dim)] mb-1">{CLIPBASE_ROLE_LABEL.EDITOR}</div>
               <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">{editors.length}名</div>
@@ -96,12 +102,43 @@ export default async function ClipbaseCustomersPage({
               <div className="text-xs text-[var(--text-dim)] mb-1">今月の新規登録</div>
               <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">{newThisMonth}名</div>
             </div>
-            <div className={card}>
-              <div className="text-xs text-[var(--text-dim)] mb-1">依頼者（クライアント）の利用額・検収済み</div>
-              <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">
-                {formatYen(clients.reduce((s, u) => s + (u.client?.totalSpentJpy ?? 0), 0))}
+          </section>
+
+          <section aria-label="売上と利益" className="space-y-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className={card}>
+                <div className="text-xs text-[var(--text-dim)] mb-1">流通総額</div>
+                <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">{formatYen(earnings.gmv)}</div>
+                <div className="text-xs text-[var(--text-dim)] mt-1">依頼者の支払総額</div>
+              </div>
+              <div className={card}>
+                <div className="text-xs text-[var(--text-dim)] mb-1">手数料売上</div>
+                <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">{formatYen(earnings.feeRevenue)}</div>
+                <div className="text-xs text-[var(--text-dim)] mt-1">
+                  依頼者5%＋クリエイター18%{earnings.takeRate !== null && `（流通の${pct(earnings.takeRate)}）`}
+                </div>
+              </div>
+              <div className={card}>
+                <div className="text-xs text-[var(--text-dim)] mb-1">決済手数料（概算）</div>
+                <div className="text-2xl font-semibold tabular-nums text-[var(--text)]">{formatYen(earnings.paymentFees)}</div>
+                <div className="text-xs text-[var(--text-dim)] mt-1">流通総額 × {pct(CLIPBASE_PAYMENT_FEE_RATE)}（Stripe想定）</div>
+              </div>
+              <div className={card}>
+                <div className="text-xs text-[var(--text-dim)] mb-1">利益（概算）</div>
+                <div
+                  className={`text-2xl font-semibold tabular-nums ${earnings.profit < 0 ? "text-[var(--danger)]" : "text-[var(--text)]"}`}
+                >
+                  {formatYen(earnings.profit)}
+                </div>
+                <div className="text-xs text-[var(--text-dim)] mt-1">
+                  手数料売上 − 決済手数料{earnings.profitRate !== null && `（流通の${pct(earnings.profitRate)}）`}
+                </div>
               </div>
             </div>
+            <p className="text-[11px] text-[var(--text-dim)]">
+              すべて検収済みの案件の累計です（進行中・取消は含みません）。クリエイターへの支払は{" "}
+              {formatYen(earnings.payouts)}。決済手数料はクリップベースに実額が記録されていないため、想定料率で計算しています。
+            </p>
           </section>
 
           <div className="inline-flex flex-wrap gap-1 p-1 rounded-full bg-black/[0.05] backdrop-blur-xl backdrop-saturate-150 border border-white/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_1px_2px_rgba(0,0,0,0.04)]">

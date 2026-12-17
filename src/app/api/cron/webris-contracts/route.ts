@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { runWebrisContractNotify } from "@/lib/webrisContractNotify";
+import { syncClipbaseSignups } from "@/lib/notifications";
 import { WebrisApiError, WebrisNotConfiguredError } from "@/lib/webris";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+// Vercel Cron（と GitHub Actions の15分おきの呼び出し）から定期実行される。
+// WEBRIS の新規契約の通知に加えて、クリップベースの新規登録もここで検知する。
+//
 // Vercel Cron から定期実行される。Vercel は CRON_SECRET を設定していると
 // Authorization: Bearer <CRON_SECRET> を付けてくるので、それを検証して
 // 外部からの無断呼び出しを弾く。手動確認用に ?key=<CRON_SECRET> も許可。
@@ -23,9 +27,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
+  // クリップベースの新規登録の検知（ヘッダーのお知らせ用）。WEBRIS 側の成否とは独立させる。
+  const clipbase = await syncClipbaseSignups().catch((e: unknown) => ({
+    error: e instanceof Error ? e.message : "unknown error",
+  }));
+
   try {
     const result = await runWebrisContractNotify();
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({ ok: true, ...result, clipbase });
   } catch (e) {
     const message =
       e instanceof WebrisApiError || e instanceof WebrisNotConfiguredError
@@ -33,6 +42,6 @@ export async function GET(req: NextRequest) {
         : e instanceof Error
           ? e.message
           : "unknown error";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: message, clipbase }, { status: 500 });
   }
 }

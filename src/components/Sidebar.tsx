@@ -84,7 +84,7 @@ function NavItemLink({ href, label, isActive }: NavLink & { isActive: boolean })
   );
 }
 
-export default function Sidebar({ footer }: { footer: React.ReactNode }) {
+export default function Sidebar({ footer, mobileActions }: { footer: React.ReactNode; mobileActions?: React.ReactNode }) {
   const pathname = usePathname();
   // md未満では常設せず、上部バーのメニューボタンで開閉するドロワーにする。
   const [open, setOpen] = useState(false);
@@ -97,15 +97,18 @@ export default function Sidebar({ footer }: { footer: React.ReactNode }) {
         <Link href="/" className="block">
           <Image src="/logo_blue_02.png" alt="LEVAN ビジネスOS" width={109} height={28} className="h-7 w-auto" />
         </Link>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="メニューを開く"
-          aria-expanded={open}
-          className="rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface)]"
-        >
-          メニュー
-        </button>
+        <div className="flex items-center gap-1">
+          {mobileActions}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="メニューを開く"
+            aria-expanded={open}
+            className="rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface)]"
+          >
+            メニュー
+          </button>
+        </div>
       </div>
       {open && <div className="md:hidden fixed inset-0 z-40 bg-black/30" onClick={() => setOpen(false)} aria-hidden />}
       <aside

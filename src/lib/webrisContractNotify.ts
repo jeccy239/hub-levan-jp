@@ -10,6 +10,8 @@ import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 import { fetchWebrisOrganizations } from "@/lib/webris";
 import { getThanksEmailConfig, sendThanksEmail } from "@/lib/thanksEmail";
+import { addNotifications } from "@/lib/notifications";
+import { formatYen } from "@/lib/labels";
 
 const NOTIFY_TO = process.env.WEBRIS_CONTRACT_NOTIFY_TO || "email_info@levan.jp";
 
@@ -78,6 +80,18 @@ export async function runWebrisContractNotify(): Promise<NotifyRunResult> {
         ].join("\n"),
       });
       emailStatus = sent.delivered ? "delivered" : `failed:${sent.reason}`;
+
+      // ヘッダーのお知らせ（ベル）にも出す
+      await addNotifications([
+        {
+          kind: "webris_signup",
+          title: `${org.name}様がWEBRISに登録しました`,
+          body: `${org.planName}プラン（${formatYen(org.monthlyPriceJpy)}/月）`,
+          href: `/webris/${org.id}`,
+          sourceKey: `webris:org:${org.id}`,
+          occurredAt: new Date(org.createdAt),
+        },
+      ]).catch(() => undefined);
 
       // 2. 登録者本人へのサンクスメール（有効時 & 宛先ありのときのみ）
       if (thanks.enabled && org.ownerEmail) {

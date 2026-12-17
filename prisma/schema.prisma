@@ -65,6 +65,8 @@ model User {
   passwordHash String? // 未設定ユーザーはログイン不可（移行期間中の互換用）
   role         UserRole @default(STAFF)
   createdAt    DateTime @default(now())
+  // ヘッダーのお知らせ（ベル）を最後に開いた日時。これより後に届いたものを未読とする
+  notificationsSeenAt DateTime?
 
   approvedMessages OutreachMessage[] @relation("ApprovedBy")
   auditLogs        AuditLog[]
@@ -702,4 +704,28 @@ model ClipbaseMailTask {
   updatedAt DateTime @updatedAt
 
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// ヘッダーのお知らせ（ベル）。全員共通の1件ずつで、既読は User.notificationsSeenAt で
+// 人ごとに判定する。sourceKey で同じ出来事の二重登録を防ぐ（例: "clipbase:user:<id>"）。
+// ---------------------------------------------------------------------------
+model HubNotification {
+  id         String   @id @default(cuid())
+  kind       String // "clipbase_signup" | "webris_signup"
+  title      String
+  body       String?
+  href       String?
+  sourceKey  String   @unique
+  occurredAt DateTime // 出来事が起きた日時（登録日時など）
+  createdAt  DateTime @default(now()) // HUB が検知した日時。未読判定に使う
+
+  @@index([createdAt])
+}
+
+// 外部サービスで「もう見た」ユーザーの記録。新規登録の検知（差分）に使う。
+// key は "clipbase:<ユーザーID>" の形。
+model ExternalUserSeen {
+  key    String   @id
+  seenAt DateTime @default(now())
 }
